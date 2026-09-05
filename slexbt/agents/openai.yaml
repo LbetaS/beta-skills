@@ -1,0 +1,4 @@
+interface:
+  display_name: "中文创始人爆款标题"
+  short_description: "学习个人标题语料，为AI创业老板口播生成爆款短视频标题"
+  default_prompt: "使用 $slexbt 学习我的标题风格，并为这段短视频文案生成标题。"
