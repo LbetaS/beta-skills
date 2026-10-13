@@ -1,7 +1,6 @@
 export function readDraft(storage, key, fallback = '') {
   try {
-    const value = storage?.getItem(key);
-    return typeof value === 'string' ? value : fallback;
+    return storage?.getItem(key) ?? fallback;
   } catch {
     return fallback;
   }

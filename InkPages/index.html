@@ -1,178 +1,116 @@
 <!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>图文排版工具开发版</title>
-    <link rel="stylesheet" href="./src/styles.css">
-  </head>
-  <body>
-    <main class="app">
-      <aside class="panel" aria-label="排版设置">
-        <div class="panel-head">
-          <div>
-            <h1>图文排版开发版</h1>
-            <p class="hint">输入长文，自动分页，导出 1080 x 1440 PNG。</p>
-          </div>
-          <span class="status-pill" id="pageCount">0 张</span>
-        </div>
-
-        <section class="panel-section editor-section">
-          <div class="section-head">
-            <h2>正文</h2>
-            <div class="text-tools" aria-label="正文工具">
-              <button class="tool-button undo-tool-button" id="undoButton" type="button" title="撤回上一步 Ctrl+Z" aria-label="撤回上一步" disabled>↶</button>
-              <button class="tool-button" id="boldButton" type="button" title="加粗选中文字 Ctrl+B" aria-label="加粗选中文字">B</button>
-              <button class="tool-button bullet-tool-button" id="bulletButton" type="button" title="添加圆点列表" aria-label="添加圆点列表">•</button>
-              <div class="quote-tool" id="quoteTool">
-                <button class="tool-button quote-tool-button" id="quoteButton" type="button" title="设置或取消强调引用" aria-label="设置或取消强调引用" aria-controls="quoteColorPopover" aria-expanded="false">引</button>
-                <div class="quote-color-popover" id="quoteColorPopover" role="dialog" aria-label="强调引用颜色" hidden>
-                  <span class="quote-color-title">强调颜色</span>
-                  <div class="quote-swatches" role="group" aria-label="常用强调颜色">
-                    <button type="button" data-quote-color="#155b67" style="--quote-swatch: #155b67" aria-label="深青色" aria-pressed="true"></button>
-                    <button type="button" data-quote-color="#b64535" style="--quote-swatch: #b64535" aria-label="砖红色" aria-pressed="false"></button>
-                    <button type="button" data-quote-color="#b8892d" style="--quote-swatch: #b8892d" aria-label="金黄色" aria-pressed="false"></button>
-                    <button type="button" data-quote-color="#4b6b45" style="--quote-swatch: #4b6b45" aria-label="墨绿色" aria-pressed="false"></button>
-                    <button type="button" data-quote-color="#7a4d85" style="--quote-swatch: #7a4d85" aria-label="紫灰色" aria-pressed="false"></button>
-                  </div>
-                  <label class="quote-custom-color" for="quoteColorInput">
-                    <span>自定义</span>
-                    <input id="quoteColorInput" type="color" value="#155b67" data-setting="quoteColor" aria-label="自定义强调颜色">
-                  </label>
-                </div>
-              </div>
-              <button class="tool-button code-tool-button" id="codeButton" type="button" title="插入代码模块" aria-label="插入代码模块">码</button>
-              <button class="tool-button image-tool-button" id="imageButton" type="button" title="插入图片" aria-label="插入图片">图</button>
-              <button class="tool-button page-break-button" id="pageBreakButton" type="button" title="插入空格换页" aria-label="插入空格换页">换</button>
-              <input id="inlineImageInput" type="file" accept="image/*" hidden>
-            </div>
-          </div>
-          <div class="image-list" id="imageList" aria-live="polite"></div>
-          <textarea id="articleText" spellcheck="false" aria-label="正文"></textarea>
-        </section>
-
-        <section class="panel-section">
-          <div class="section-head">
-            <h2>标题与作者</h2>
-            <label class="switch">
-              <input type="checkbox" data-setting="titleHeaderEnabled" checked>
-              <span>显示标题</span>
-            </label>
-            <label class="switch">
-              <input type="checkbox" data-setting="authorHeaderEnabled" checked>
-              <span>显示作者</span>
-            </label>
-          </div>
-          <div class="controls two-col">
-            <div class="field full">
-              <label for="articleTitle">文章标题</label>
-              <input id="articleTitle" type="text" data-setting="articleTitle" value="从来没人说过，学AI第一步是Github">
-            </div>
-            <div class="field full">
-              <label>标题字号 <span data-output="titleFontSize">66</span></label>
-              <input type="range" min="48" max="86" value="66" data-setting="titleFontSize">
-            </div>
-            <div class="field full">
-              <label>标题字间距 <span data-output="titleLetterSpacing">4</span> px</label>
-              <input type="range" min="0" max="10" value="4" data-setting="titleLetterSpacing">
-            </div>
-            <div class="field full">
-              <label>作者信息大小 <span data-output="authorScale">100</span>%</label>
-              <input type="range" min="80" max="130" value="100" data-setting="authorScale">
-            </div>
-            <div class="field full">
-              <label>头像与作者位置 <span data-output="authorOffsetY">0</span> px</label>
-              <input type="range" min="-80" max="160" value="0" data-setting="authorOffsetY">
-            </div>
-            <div class="field">
-              <label for="authorName">作者名</label>
-              <input id="authorName" type="text" data-setting="authorName" value="霖贝塔">
-            </div>
-            <div class="field">
-              <label for="authorDate">日期</label>
-              <input id="authorDate" type="text" data-setting="authorDate" value="05/15">
-            </div>
-            <div class="field full">
-              <label>头像</label>
-              <div class="avatar-control">
-                <button class="secondary-button" id="avatarSelectButton" type="button">选择头像</button>
-                <span class="avatar-status" id="avatarStatus">未上传，使用默认头像</span>
-                <button class="avatar-remove" id="avatarRemoveButton" type="button" hidden>移除</button>
-                <input id="avatarInput" type="file" accept="image/*" hidden>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel-section">
-          <div class="section-head">
-            <h2>画布</h2>
-          </div>
-          <div class="controls two-col">
-          <div class="field">
-            <label for="pageWidth">画布宽</label>
-            <input id="pageWidth" type="number" min="720" max="2160" value="1080" data-setting="width">
-          </div>
-          <div class="field">
-            <label for="pageHeight">画布高</label>
-            <input id="pageHeight" type="number" min="960" max="2880" value="1440" data-setting="height">
-          </div>
-          <div class="field">
-            <label>字号 <span data-output="fontSize">43</span></label>
-            <input type="range" min="34" max="54" value="43" data-setting="fontSize">
-          </div>
-          <div class="field">
-            <label>字重 <span data-output="fontWeight">400</span></label>
-            <input type="range" min="200" max="700" step="50" value="400" data-setting="fontWeight">
-          </div>
-          <div class="field">
-            <label>行高 <span data-output="lineHeight">74</span></label>
-            <input type="range" min="52" max="86" value="74" data-setting="lineHeight">
-          </div>
-          <div class="field">
-            <label>段距 <span data-output="paragraphGap">52</span></label>
-            <input type="range" min="24" max="88" value="52" data-setting="paragraphGap">
-          </div>
-          <div class="field">
-            <label>上边距 <span data-output="marginTop">104</span></label>
-            <input type="range" min="60" max="150" value="104" data-setting="marginTop">
-          </div>
-          <div class="field">
-            <label>左右边距 <span data-output="marginLeft">88</span></label>
-            <input type="range" min="48" max="130" value="88" data-setting="marginLeft">
-          </div>
-          <div class="field">
-            <label>右边距 <span data-output="marginRight">88</span></label>
-            <input type="range" min="48" max="130" value="88" data-setting="marginRight">
-          </div>
-          <div class="field full">
-            <button class="secondary-button preset-button" id="darkModeButton" type="button">黑暗模式</button>
-          </div>
-          <div class="field">
-            <label for="backgroundColor">背景色</label>
-            <input id="backgroundColor" type="color" value="#0f0d0a" data-setting="backgroundColor">
-          </div>
-          <div class="field">
-            <label for="textColor">文字色</label>
-            <input id="textColor" type="color" value="#f1ece4" data-setting="textColor">
-          </div>
-          <div class="field">
-            <label for="pageNumberColor">页码/横线颜色</label>
-            <input id="pageNumberColor" type="color" value="#1f5966" data-setting="pageNumberColor">
-          </div>
-          </div>
-        </section>
-
-        <div class="actions">
-          <button class="primary" id="exportButton" type="button">批量导出全部 PNG</button>
-        </div>
-      </aside>
-
-      <section class="workspace" aria-label="预览">
-        <div class="preview" id="preview"></div>
-      </section>
-    </main>
-
-    <script type="module" src="./src/app.js"></script>
-  </body>
-</html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121915"><meta name="description" content="把长文变成好看的 3:4 图文卡片。自动分页、自由排版、本地草稿与高清导出。">
+<script src="./src/appearance.js"></script>
+<title>图文排版工具 · 创作工作台</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+<!-- Lucide icon vocabulary, ISC license. -->
+<svg class="icon-definitions" aria-hidden="true"><defs>
+<symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M9 9h12"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 8l5-5 5 5M12 3v12"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6M3 13l5-5a8 8 0 0 1 13 6"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M21 7v6h-6M21 13l-5-5a8 8 0 0 0-13 6"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="i-quote" viewBox="0 0 24 24"><path d="M3 21c3 0 5-3 5-6v-4H3V3h8v12c0 4-3 7-8 7M15 21c3 0 5-3 5-6v-4h-5V3h8v12c0 4-3 7-8 7"/></symbol>
+<symbol id="i-break" viewBox="0 0 24 24"><path d="M4 8V3h16v5M4 16v5h16v-5M2 12h20"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6M14 4l-4 16"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+</defs></svg>
+<header class="topbar">
+<a class="brand" href="./" aria-label="图文排版工具首页"><span class="brand-mark"><svg class="icon"><use href="#i-layout"/></svg></span><span>图文排版<span class="brand-divider">/</span><span class="brand-sub">创作工作台</span></span></a>
+<div class="save-state" id="saveState" role="status"><span class="save-dot"></span>正在恢复草稿</div>
+<div class="top-actions"><button class="button quiet theme-toggle" id="themeToggle" aria-label="切换到浅色模式" title="切换到浅色模式"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span>深色模式</span></button><button class="button quiet" id="helpButton" aria-label="使用指南"><svg class="icon"><use href="#i-help"/></svg><span>使用指南</span></button><button class="button outline" id="backupButton" aria-label="项目备份" title="备份正文、样式和图片"><svg class="icon"><use href="#i-download"/></svg><span>项目备份</span></button><button class="button primary" id="exportButton"><svg class="icon"><use href="#i-download"/></svg><span>导出图片</span></button></div>
+</header>
+<nav class="mobile-tabs" aria-label="工作区"><button data-mobile="editor">正文</button><button data-mobile="preview" class="active">画布</button><button data-mobile="settings">样式</button></nav>
+<main class="app" data-mobile-view="preview">
+<aside class="panel editor-panel" aria-label="正文编辑">
+<div class="pane-heading"><h1><svg class="icon"><use href="#i-file"/></svg>我的图文</h1><button class="icon-button" id="newButton" aria-label="新建图文" title="新建图文"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+<div class="editor-meta"><label class="field-label" for="articleTitle">作品标题</label><input class="title-input" id="articleTitle" data-setting="articleTitle" maxlength="80" placeholder="给你的作品起个标题"><div class="editor-subline"><span>正文内容</span><button class="text-button" id="importButton"><svg class="icon"><use href="#i-upload"/></svg>导入文件</button></div></div>
+<div class="text-tools" aria-label="正文工具">
+<button id="undoButton" class="tool-button" aria-label="撤销" title="撤销 Ctrl+Z" disabled><svg class="icon"><use href="#i-undo"/></svg></button><button id="redoButton" class="tool-button" aria-label="重做" title="重做 Ctrl+Shift+Z" disabled><svg class="icon"><use href="#i-redo"/></svg></button><span class="tool-separator"></span>
+<button id="boldButton" class="tool-button bold-icon" aria-label="加粗选中文字" title="加粗 Ctrl+B">B</button><button id="headingButton" class="tool-button" aria-label="设置小标题" title="当前行设为小标题">H<span class="tiny">1</span></button><button id="bulletButton" class="tool-button" aria-label="添加圆点列表" title="圆点列表"><svg class="icon"><use href="#i-list"/></svg></button>
+<div class="quote-tool" id="quoteTool"><button id="quoteButton" class="tool-button" aria-label="设置或取消强调引用" title="强调引用"><svg class="icon"><use href="#i-quote"/></svg></button></div>
+<button id="codeButton" class="tool-button" aria-label="插入代码模块" title="代码模块"><svg class="icon"><use href="#i-code"/></svg></button><button id="imageButton" class="tool-button" aria-label="插入图片" title="插入图片"><svg class="icon"><use href="#i-image"/></svg></button><button id="pageBreakButton" class="tool-button" aria-label="插入换页" title="在光标处换页"><svg class="icon"><use href="#i-break"/></svg></button>
+</div>
+<textarea id="articleText" spellcheck="false" aria-label="正文" maxlength="100000" placeholder="从一个想法开始…&#10;&#10;粘贴你的长文，画布会自动分页。"></textarea>
+<div class="image-list" id="imageList" aria-label="正文图片"></div>
+<div class="editor-footer"><span id="wordCount">0 字</span><span id="pageCount">0 张卡片</span><span class="local-label">本地自动保存</span></div><div class="editor-tip">用 <kbd>**文字**</kbd> 加粗，用 <kbd># 标题</kbd> 分章节</div>
+<input id="inlineImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><input id="importInput" type="file" accept=".txt,.md,.json" hidden>
+</aside>
+<section class="workspace" aria-label="卡片预览">
+<div class="workspace-toolbar"><div class="workspace-title"><span>画布预览</span><span class="ratio-badge">3:4</span></div><div class="zoom-control"><button class="icon-button" id="zoomOut" aria-label="缩小预览">−</button><button id="zoomFit" class="zoom-fit" title="适应画布">自适应</button><button class="icon-button" id="zoomIn" aria-label="放大预览">+</button></div></div>
+<div class="canvas-stage" id="canvasStage"><div class="preview" id="preview" aria-live="off"></div></div>
+<div class="page-controls"><button class="icon-button" id="prevPage" aria-label="上一页"><svg class="icon"><use href="#i-left"/></svg></button><span id="pageIndicator">第 1 页 / 共 1 页</span><button class="icon-button" id="nextPage" aria-label="下一页"><svg class="icon"><use href="#i-right"/></svg></button><span class="canvas-dimensions" id="canvasDimensions">1080 × 1440 px</span></div>
+<div class="filmstrip-wrap"><div class="filmstrip" id="filmstrip" aria-label="卡片页面导航"></div></div>
+<div class="workspace-bottom"><span><svg class="icon"><use href="#i-check"/></svg>预览即导出效果</span><span id="previewStatus">自动分页 · 高清 PNG</span></div>
+</section>
+<aside class="settings-panel" aria-label="排版设置">
+<div class="pane-heading"><h2><svg class="icon"><use href="#i-sliders"/></svg>设计面板</h2><span class="small-muted">自由调整</span></div>
+<div class="settings-tabs" role="tablist" aria-label="设计设置"><button role="tab" data-tab="style" aria-selected="true">样式</button><button role="tab" data-tab="layout" aria-selected="false">排版</button><button role="tab" data-tab="author" aria-selected="false">作者</button></div>
+<div class="settings-scroll">
+<section id="tab-style" role="tabpanel" aria-label="样式">
+<div class="section-title"><h3>选一个阅读氛围</h3><p>只换样式，保留你的内容</p></div><div class="preset-grid" id="presetGrid"></div>
+<div class="settings-group"><h3>自定义配色</h3>
+<label class="color-row" for="backgroundColor"><span>卡片背景</span><span class="color-input-wrap"><span id="backgroundHex"></span><input type="color" id="backgroundColor" data-setting="backgroundColor"></span></label>
+<label class="color-row" for="textColor"><span>正文文字</span><span class="color-input-wrap"><span id="textHex"></span><input type="color" id="textColor" data-setting="textColor"></span></label>
+<label class="color-row" for="pageNumberColor"><span>标题装饰与页码</span><span class="color-input-wrap"><input type="color" id="pageNumberColor" data-setting="pageNumberColor"></span></label>
+<label class="color-row" for="quoteColorInput"><span>强调引用</span><input type="color" id="quoteColorInput" data-setting="quoteColor"></label><div id="quoteColorPopover" hidden></div>
+</div>
+<div class="settings-group"><h3>文字风格</h3><label class="field"><span>正文字体</span><select id="fontFamily" data-setting="fontFamily"><option value='"XHS Reference Serif", "Noto Serif SC", SimSun, serif'>思源宋体 · 适合阅读</option><option value='"Microsoft YaHei", "PingFang SC", sans-serif'>现代黑体 · 清晰简洁</option><option value='KaiTi, STKaiti, serif'>楷体 · 手写气质</option></select></label></div>
+<div class="panel-note"><svg class="icon"><use href="#i-layout"/></svg><div><strong>好排版，让内容更好读</strong><p>颜色统一、留白充足，给每一个想法一点空间。</p></div></div>
+</section>
+<section id="tab-layout" role="tabpanel" aria-label="排版" hidden>
+<div class="section-title"><h3>画布尺寸</h3><p>保持 3:4 比例，适合图文发布</p></div><label class="field"><span>导出尺寸</span><select id="sizePreset"><option value="1080">1080 × 1440 · 标准高清</option><option value="1440">1440 × 1920 · 超清</option></select></label>
+<div class="settings-group"><h3>文字与节奏</h3>
+<label class="range-field">正文字号 <output data-output="fontSize"></output><input aria-label="正文字号" type="range" min="32" max="56" data-setting="fontSize"></label>
+<label class="range-field">文字粗细 <output data-output="fontWeight"></output><input aria-label="文字粗细" type="range" min="300" max="700" step="100" data-setting="fontWeight"></label>
+<label class="range-field">行高 <output data-output="lineHeight"></output><input aria-label="行高" type="range" min="52" max="100" data-setting="lineHeight"></label>
+<label class="range-field">段落间距 <output data-output="paragraphGap"></output><input aria-label="段落间距" type="range" min="16" max="88" data-setting="paragraphGap"></label>
+<label class="range-field">标题字号 <output data-output="titleFontSize"></output><input aria-label="标题字号" type="range" min="48" max="86" data-setting="titleFontSize"></label>
+<label class="range-field">标题字间距 <output data-output="titleLetterSpacing"></output><input aria-label="标题字间距" type="range" min="0" max="10" data-setting="titleLetterSpacing"></label>
+</div>
+<div class="settings-group"><h3>画布留白</h3>
+<label class="range-field">上边距 <output data-output="marginTop"></output><input aria-label="上边距" type="range" min="60" max="150" data-setting="marginTop"></label>
+<label class="range-field">左边距 <output data-output="marginLeft"></output><input aria-label="左边距" type="range" min="48" max="140" data-setting="marginLeft"></label>
+<label class="range-field">右边距 <output data-output="marginRight"></output><input aria-label="右边距" type="range" min="48" max="140" data-setting="marginRight"></label>
+</div>
+<div class="settings-group"><h3>页面元素</h3><label class="switch-row"><span>首页显示标题</span><input type="checkbox" data-setting="titleHeaderEnabled"></label><label class="switch-row"><span>显示页脚分割线</span><input type="checkbox" data-setting="footerEnabled"></label></div><button class="button outline full-width" id="resetLayout">恢复默认排版</button>
+</section>
+<section id="tab-author" role="tabpanel" aria-label="作者" hidden>
+<div class="section-title"><h3>留下你的署名</h3><p>作者信息会展示在第一张卡片上</p></div><label class="switch-row"><span>显示作者信息</span><input type="checkbox" data-setting="authorHeaderEnabled"></label>
+<div class="avatar-area"><div class="avatar-preview" id="avatarPreview">文</div><div><button class="button outline" id="avatarSelectButton">选择头像</button><button class="text-button" id="avatarRemoveButton" hidden>移除</button><p id="avatarStatus">未上传，使用默认头像</p></div></div>
+<label class="field"><span>作者名</span><input id="authorName" type="text" data-setting="authorName" maxlength="24" placeholder="你的名字"></label><label class="field"><span>日期或副标题</span><input id="authorDate" type="text" data-setting="authorDate" maxlength="32" placeholder="例如：10.12 / 创作手记"></label>
+<label class="range-field">信息大小 <output data-output="authorScale"></output><input aria-label="作者信息大小" type="range" min="80" max="130" data-setting="authorScale"></label><label class="range-field">垂直位置 <output data-output="authorOffsetY"></output><input aria-label="作者垂直位置" type="range" min="-40" max="60" data-setting="authorOffsetY"></label><input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+<div class="panel-note"><svg class="icon"><use href="#i-check"/></svg><div><strong>只保存在你的浏览器</strong><p>作品和图片不会上传。用项目备份将完整作品带到另一台电脑。</p></div></div>
+</section></div><div class="settings-footer"><span class="save-dot"></span>让内容，成为作品。</div>
+</aside></main>
+<dialog id="exportDialog" class="modal">
+<div class="modal-head"><div><h2>带走你的作品</h2><p id="exportSummary">高清 PNG · 3:4 图文卡片</p></div><button class="icon-button" data-close="exportDialog" aria-label="关闭导出窗口"><svg class="icon"><use href="#i-close"/></svg></button></div>
+<div class="export-choice"><svg class="icon"><use href="#i-layout"/></svg><div><strong>全部卡片</strong><p>打包为一个 ZIP，解压后即可发布</p></div><button class="button primary" id="exportAll">导出全部</button></div>
+<div class="export-choice"><svg class="icon"><use href="#i-image"/></svg><div><strong>当前卡片</strong><p id="exportCurrentLabel">仅保存当前预览页</p></div><button class="button outline" id="exportCurrent">保存 PNG</button></div>
+<div id="exportProgress" role="status" class="modal-status"></div><p class="modal-footnote">图片会按页码命名 · 导出与画布预览一致</p>
+</dialog>
+<dialog id="helpDialog" class="modal">
+<div class="modal-head"><div><h2>把想法，变成好看的图文</h2><p>从写作到导出，只需要三步</p></div><button class="icon-button" data-close="helpDialog" aria-label="关闭使用指南"><svg class="icon"><use href="#i-close"/></svg></button></div>
+<ol class="help-steps"><li><strong>写下你的内容</strong><p>在左侧粘贴文字，或导入 TXT / Markdown。工具会自动分页。</p></li><li><strong>找到舒服的阅读方式</strong><p>选择配色，调整字号和间距。用换页按钮控制卡片节奏，用图片按钮插图。</p></li><li><strong>导出你的作品</strong><p>导出全部卡片为 ZIP，或只保存当前页 PNG。成功后会显示下载提示。</p></li></ol>
+<div class="shortcut-list"><span>加粗 <kbd>Ctrl B</kbd></span><span>撤销 <kbd>Ctrl Z</kbd></span><span>重做 <kbd>Ctrl Shift Z</kbd></span><span>导出 <kbd>Ctrl S</kbd></span></div>
+<p class="modal-footnote">草稿自动存于当前浏览器。导入 JSON 项目备份可恢复样式和图片。清理浏览器数据前，请先备份。</p>
+</dialog>
+<dialog id="replaceDialog" class="modal small-modal"><div class="modal-head"><h2 id="replaceTitle">新建图文</h2><button class="icon-button" data-close="replaceDialog" aria-label="取消替换"><svg class="icon"><use href="#i-close"/></svg></button></div><p id="replaceMessage">当前作品将被替换。建议先下载项目备份。</p><div class="confirm-actions"><button class="button outline" id="backupBeforeReplace">先备份当前作品</button><button class="button primary" id="confirmReplace">继续新建</button></div></dialog>
+<div id="toast" role="status" class="toast" hidden></div>
+<script type="module" src="./src/app.js"></script>
+</body></html>

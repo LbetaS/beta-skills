@@ -35,6 +35,19 @@ function lineEndAt(text, index) {
   return nextBreak === -1 ? text.length : nextBreak;
 }
 
+export function toggleHeadingSelection(value, selectionStart, selectionEnd) {
+  const text=String(value),{start}=clampSelection(text,selectionStart,selectionEnd);
+  const blockStart=lineStartAt(text,start),blockEnd=lineEndAt(text,start);
+  const line=text.slice(blockStart,blockEnd),content=line.replace(/^#{1,2}\s+/,'');
+  const adding=line===content;
+  const before=text.slice(0,blockStart),after=text.slice(blockEnd);
+  const prefix=adding && before && !/\n[ \t\r]*\n$/.test(before)?'\n':'';
+  const suffix=adding && after && !/^\n[ \t\r]*\n/.test(after)?'\n':'';
+  const next=adding?'# '+(content||'小标题'):content;
+  const cursor=blockStart+prefix.length+next.length;
+  return {value:before+prefix+next+suffix+after,selectionStart:cursor,selectionEnd:cursor};
+}
+
 function bulletLine(line, bullet) {
   if (!line.trim()) return line;
   const leading = line.match(/^\s*/)?.[0] ?? '';

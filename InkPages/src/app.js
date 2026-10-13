@@ -1,576 +1,375 @@
-import { createDefaultSettings } from './layout.js';
-import { downloadCanvas, renderArticle } from './render.js';
-import { exportCanvasesToDirectory } from './exportImages.js';
-import { captureEditorViewport, restoreEditorViewport } from './editorViewport.js';
-import {
-  applyBulletList,
-  extractReferencedImageIds,
-  insertImageReference,
-  removeImageReference,
-  toggleQuoteSelection,
-  wrapBoldSelection,
-} from './editorActions.js';
-import { loadImageFile, loadRetainedImageFile } from './imageFiles.js';
-import { applyColorPresetToControls, darkModeColorPreset, readSettingControlValue } from './settingsControls.js';
-import { readDraft, writeDraft } from './draftStorage.js';
+import { createDefaultSettings, layoutArticle } from './layout.js';
+import { drawPage, makeCanvasMeasurer } from './render.js';
+import { presets, sampleText } from './presets.js';
+import { readDraft } from './draftStorage.js';
+import { loadProject, saveProject, stageProject, validateProject, fileToDataUrl, decodeImage } from './documentStore.js';
 import { createEditorHistory } from './editorHistory.js';
-import {
-  applyQuoteColor,
-  setQuotePopoverOpen,
-  shouldRenderControlChange,
-  syncQuoteColorControls,
-} from './quoteControls.js';
+import { captureEditorViewport, restoreEditorViewport } from './editorViewport.js';
+import { wrapBoldSelection, applyBulletList, toggleQuoteSelection, toggleHeadingSelection, insertImageReference, extractReferencedImageIds, removeImageReference } from './editorActions.js';
+import { readSettingControlValue } from './settingsControls.js';
+import { makeZip, canvasBlob, downloadBlob } from './zip.js';
 
-const draftKey = 'graphic-layout-article-draft';
-const draftStorage = (() => {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
+const $ = id => document.getElementById(id);
+const editor=$('articleText'), panel=document.querySelector('.editor-panel');
+const controls=[...document.querySelectorAll('[data-setting]')];
+const defaults=createDefaultSettings({
+  ...presets[0],articleTitle:'把想法写下来，让内容生长',
+  fontFamily:'"XHS Reference Serif", "Noto Serif SC", SimSun, serif',
+  titleHeaderEnabled:true,authorHeaderEnabled:false,
+  authorName:'你的名字',authorDate:new Date().toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'}),
+  titleLetterSpacing:1,titleFontSize:64,titleLineHeight:82,
+  fontSize:43,lineHeight:72,paragraphGap:44,outputScale:1,presetId:'paper',
+});
+const state={settings:{...defaults},images:{},avatar:null,pages:[],page:0,history:null,zoom:null,renderTimer:null,saveTimer:null,saveQueue:Promise.resolve(),generation:0,typingTimer:null,typingGroup:null,composing:false,exporting:false,pendingProject:null,observer:null,toastTimer:null,documentEpoch:0,ready:false,saveBlocked:false,recoveryProject:null};
+function toast(message,error=false) {
+  clearTimeout(state.toastTimer);
+  $('toast').textContent=message;$('toast').hidden=false;$('toast').classList.toggle('error',error);
+  state.toastTimer=setTimeout(()=>$('toast').hidden=true,error?6000:3500);
+}
+function saveLabel(message,error=false) {
+  $('saveState').replaceChildren();
+  const dot=document.createElement('span');dot.className='save-dot';
+  $('saveState').append(dot,document.createTextNode(message));$('saveState').classList.toggle('error',error);
+}
+function cleanSettings(raw={}) {
+  const next={...defaults};
+  for (const control of controls) {
+    const key=control.dataset.setting;
+    if (raw[key]===undefined) continue;
+    if (control.type==='range') {
+      const n=Number(raw[key]);
+      if (Number.isFinite(n)) next[key]=Math.min(Number(control.max),Math.max(Number(control.min),n));
+    } else if (control.type==='checkbox') next[key]=raw[key]===true;
+    else if (control.type==='color') {
+      if (/^#[0-9a-f]{6}$/i.test(raw[key])) next[key]=raw[key];
+    } else if (control.tagName==='SELECT') {
+      if ([...control.options].some(o=>o.value===raw[key])) next[key]=raw[key];
+    } else if (typeof raw[key]==='string') next[key]=raw[key].slice(0,Number(control.maxLength)>0?control.maxLength:80);
   }
-})();
-
-const sampleText = `我第一次用 GitHub，是被 Gemini 逼的。
-
-那时候我刚开始接触AI coding，把自己的第一个html搞崩了，走投无路，问 AI 怎么办，它跟我说：**你去注册个 GitHub 吧。**
-
-我以前就是个破运营，跟代码这个东西没有任何交集。第一次打开 GitHub 的页面，满屏英文，Repository、Clone、Fork、Pull Request——每个单词我都认识，放在一起完全不知道在说什么。
-
-现在回头看，注册 GitHub 可能是我用 AI 以来，做过的最正确的一个决定。
-
-   
-
-# 在咖啡厅美美玩一天，一个 bug 全没了
-
-2025年，Gemini 3.0 刚出来的时候，小红书有一个特别火的玩法：做**手势控制的 HTML 页面**。我看大家都在做，于是也跟风搞了一个。
-
-早上起来有了想法之后，拿起电脑直冲咖啡厅，打开 Gemini 网页就开始动手了。
-
-沉迷 Vibe coding 的人应该知道，一旦开始就停不下来了，从上午搞到了晚上，到傍晚的时候，就差两个bug，优化一下就能用了。
-
-我正准备去修一个摄像头检测的 bug，**但如无意外的话，就要出意外了**。`;
-
-const state = {
-  avatarImage: null,
-  avatarRelease: null,
-  avatarName: '',
-  canvases: [],
-  exportResetTimer: null,
-  images: {},
-  nextImageId: 1,
-  activeControlViewport: null,
-  editorHistory: null,
-  typingGroup: null,
-  typingGroupCounter: 0,
-  typingResetTimer: null,
-};
-
-const elements = {
-  text: document.querySelector('#articleText'),
-  preview: document.querySelector('#preview'),
-  count: document.querySelector('#pageCount'),
-  exportButton: document.querySelector('#exportButton'),
-  undoButton: document.querySelector('#undoButton'),
-  boldButton: document.querySelector('#boldButton'),
-  bulletButton: document.querySelector('#bulletButton'),
-  quoteTool: document.querySelector('#quoteTool'),
-  quoteButton: document.querySelector('#quoteButton'),
-  quoteColorPopover: document.querySelector('#quoteColorPopover'),
-  quoteColorInput: document.querySelector('#quoteColorInput'),
-  quoteSwatches: Array.from(document.querySelectorAll('[data-quote-color]')),
-  codeButton: document.querySelector('#codeButton'),
-  imageButton: document.querySelector('#imageButton'),
-  pageBreakButton: document.querySelector('#pageBreakButton'),
-  inlineImageInput: document.querySelector('#inlineImageInput'),
-  imageList: document.querySelector('#imageList'),
-  panel: document.querySelector('.panel'),
-  avatarInput: document.querySelector('#avatarInput'),
-  avatarSelectButton: document.querySelector('#avatarSelectButton'),
-  avatarStatus: document.querySelector('#avatarStatus'),
-  avatarRemoveButton: document.querySelector('#avatarRemoveButton'),
-  darkModeButton: document.querySelector('#darkModeButton'),
-  controls: Array.from(document.querySelectorAll('[data-setting]')),
-};
-
-function readSettings() {
-  const settings = createDefaultSettings();
-  for (const control of elements.controls) {
-    const key = control.dataset.setting;
-    settings[key] = readSettingControlValue(settings[key], control);
+  for (const key of ['footerLineColor','footerTextColor','codeBackgroundColor','codeBorderColor','codeTextColor']) {
+    if (/^#[0-9a-f]{6}$/i.test(raw[key])) next[key]=raw[key];
   }
-  settings.accentColor = settings.pageNumberColor;
-  const referencedIds = new Set(extractReferencedImageIds(elements.text.value));
-  settings.images = Object.fromEntries(Object.entries(state.images).filter(([id]) => referencedIds.has(id)));
-  return settings;
+  next.presetId=presets.some(p=>p.id===raw.presetId)?raw.presetId:null;
+  next.outputScale=Number(raw.outputScale)>1?4/3:1;
+  return next;
 }
-
-function syncRangeLabels() {
-  for (const range of document.querySelectorAll('input[type="range"][data-setting]')) {
-    const output = document.querySelector(`[data-output="${range.dataset.setting}"]`);
-    if (output) output.textContent = range.value;
+function syncControls() {
+  for (const control of controls) {
+    const value=state.settings[control.dataset.setting];
+    if (control.type==='checkbox') control.checked=Boolean(value);else control.value=value;
+    const output=document.querySelector('[data-output="'+control.dataset.setting+'"]');
+    if (output) output.textContent=value;
   }
+  $('sizePreset').value=state.settings.outputScale>1?'1440':'1080';
+  $('backgroundHex').textContent=state.settings.backgroundColor.toUpperCase();
+  $('textHex').textContent=state.settings.textColor.toUpperCase();
+  for(const button of document.querySelectorAll('.preset')) button.setAttribute('aria-pressed',String(button.dataset.preset===state.settings.presetId));
+  $('avatarRemoveButton').hidden=!state.avatar;
+  $('avatarSelectButton').textContent=state.avatar?'更换头像':'选择头像';
+  $('avatarStatus').textContent=state.avatar?state.avatar.name:'未上传，使用默认头像';
+  $('avatarPreview').replaceChildren();
+  if(state.avatar){const img=document.createElement('img');img.src=state.avatar.dataUrl;img.alt='作者头像';$('avatarPreview').append(img);}
+  else $('avatarPreview').textContent=(state.settings.authorName || '文').slice(0,1);
 }
-
-function syncAvatarControl() {
-  const hasAvatar = Boolean(state.avatarImage);
-  elements.avatarSelectButton.textContent = hasAvatar ? '更换头像' : '选择头像';
-  elements.avatarStatus.textContent = hasAvatar ? `已上传：${state.avatarName}` : '未上传，使用默认头像';
-  elements.avatarRemoveButton.hidden = !hasAvatar;
+function projectSnapshot() {
+  return {version:1,updatedAt:Date.now(),text:editor.value,settings:{...state.settings},
+    images:extractReferencedImageIds(editor.value).map(id=>state.images[id]).filter(Boolean).map(({id,name,dataUrl})=>({id,name,dataUrl})),
+    avatar:state.avatar?{name:state.avatar.name,dataUrl:state.avatar.dataUrl}:null};
 }
-
-function saveDraft() {
-  writeDraft(draftStorage, draftKey, elements.text.value);
+function queueSave() {
+  if(!state.ready || state.saveBlocked)return state.saveQueue;
+  clearTimeout(state.saveTimer);
+  const generation=++state.generation;
+  const project=projectSnapshot();
+  state.saveQueue=state.saveQueue.then(async()=>{
+    const ok=await saveProject(project);
+    if(generation===state.generation) saveLabel(ok?'草稿已保存':'保存失败，请下载项目备份',!ok);
+  }).catch(()=>saveLabel('保存失败，请下载项目备份',true));
+  return state.saveQueue;
 }
-
-function snapshotEditorState() {
-  return {
-    value: elements.text.value,
-    selectionStart: elements.text.selectionStart,
-    selectionEnd: elements.text.selectionEnd,
-  };
+function changed() {
+  if(!state.ready || state.saveBlocked)return;
+  stageProject(projectSnapshot());
+  saveLabel('正在保存…');clearTimeout(state.saveTimer);
+  state.saveTimer=setTimeout(queueSave,250);
+  clearTimeout(state.renderTimer);state.renderTimer=setTimeout(render,140);
 }
-
-function syncUndoControl() {
-  elements.undoButton.disabled = !state.editorHistory?.canUndo();
+function effectiveSettings(outputScale=1) {
+  return {...state.settings,outputScale,width:1080,height:1440,accentColor:state.settings.pageNumberColor,
+    marginBottom:state.settings.footerHeight,
+    titleLineHeight:Math.round(state.settings.titleFontSize*1.3),
+    lineHeight:Math.max(state.settings.fontSize+10,state.settings.lineHeight),
+    images:state.images};
 }
-
-function endTypingGroup() {
-  clearTimeout(state.typingResetTimer);
-  state.typingResetTimer = null;
-  state.typingGroup = null;
+function syncHistory() {
+  $('undoButton').disabled=!state.history?.canUndo();$('redoButton').disabled=!state.history?.canRedo();
 }
-
-function currentTypingGroup() {
-  if (!state.typingGroup) {
-    state.typingGroupCounter += 1;
-    state.typingGroup = `typing-${state.typingGroupCounter}`;
+function record(group=null) {state.history.record({value:editor.value,selectionStart:editor.selectionStart,selectionEnd:editor.selectionEnd},{group});syncHistory();}
+function endGroup() {clearTimeout(state.typingTimer);state.typingGroup=null;}
+function typingGroup() {if(!state.typingGroup)state.typingGroup='typing-'+Date.now();clearTimeout(state.typingTimer);state.typingTimer=setTimeout(endGroup,650);return state.typingGroup;}
+function applyEdit(result) {
+  if(result.value.length>100000)return toast('正文最多支持 10 万字符',true);
+  const viewport=captureEditorViewport(editor,panel);
+  endGroup();editor.value=result.value;editor.focus({preventScroll:true});editor.setSelectionRange(result.selectionStart,result.selectionEnd);
+  record();changed();
+  restoreEditorViewport(editor,panel,{...viewport,active:true,selectionStart:result.selectionStart,selectionEnd:result.selectionEnd});
+}
+function historyMove(direction) {
+  endGroup();const snapshot=state.history[direction]();if(!snapshot)return;
+  const viewport=captureEditorViewport(editor,panel);editor.value=snapshot.value;
+  restoreEditorViewport(editor,panel,{...viewport,...snapshot,active:true});syncHistory();changed();
+}
+function resizePreview() {
+  const stage=$('canvasStage');
+  if(!stage.clientWidth || !stage.clientHeight)return;
+  const fit=Math.max(60,Math.min(stage.clientWidth-56,(stage.clientHeight-34)*.75));
+  const width=state.zoom===null?fit:1080*state.zoom;
+  $('preview').style.width=width+'px';
+  $('zoomFit').textContent=state.zoom===null?'自适应':Math.round(state.zoom*100)+'%';
+}
+function showPage(page,scroll=false) {
+  if(!state.pages.length)return;
+  state.page=Math.max(0,Math.min(page,state.pages.length-1));
+  const canvas=drawPage(state.pages[state.page],effectiveSettings(),state.avatar?.image,state.pages.length);
+  canvas.setAttribute('aria-label','第 '+(state.page+1)+' 张图文卡片');canvas.setAttribute('role','img');
+  const previous=$('preview').querySelector('canvas');
+  $('preview').replaceChildren(canvas);
+  if(previous)previous.width=0;
+  $('pageIndicator').textContent='第 '+(state.page+1)+' 页 / 共 '+state.pages.length+' 页';
+  $('prevPage').disabled=state.page===0;$('nextPage').disabled=state.page===state.pages.length-1;
+  for(const button of $('filmstrip').children)button.setAttribute('aria-current',Number(button.dataset.page)===state.page?'page':'false');
+  if(scroll)$('filmstrip').children[state.page]?.scrollIntoView({block:'nearest',inline:'nearest'});
+  resizePreview();
+}
+function render() {
+  clearTimeout(state.renderTimer);
+  const settings=effectiveSettings();
+  state.pages=layoutArticle(editor.value,settings,makeCanvasMeasurer(settings));
+  $('wordCount').textContent=Array.from(editor.value.replace(/\[\[(?:图片|image):[^\]]+\]\]/g,'').replace(/[\s#>*`]/g,'')).length+' 字';
+  $('pageCount').textContent=state.pages.length+' 张卡片';
+  const width=Math.round(1080*state.settings.outputScale);
+  $('canvasDimensions').textContent=width+' × '+Math.round(width*4/3)+' px';
+  state.observer?.disconnect();$('filmstrip').replaceChildren();
+  state.observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      const button=entry.target;state.observer.unobserve(button);
+      const i=Number(button.dataset.page),thumb=button.querySelector('canvas');
+      const source=drawPage(state.pages[i],settings,state.avatar?.image,state.pages.length);
+      thumb.getContext('2d').drawImage(source,0,0,thumb.width,thumb.height);source.width=0;
+    }
+  },{root:$('filmstrip'),rootMargin:'100px'});
+  for(const [i] of state.pages.entries()){
+    const button=document.createElement('button');button.className='page-thumb';button.dataset.page=i;
+    button.setAttribute('aria-label','预览第 '+(i+1)+' 页');
+    const canvas=document.createElement('canvas');canvas.width=112;canvas.height=149;canvas.setAttribute('aria-hidden','true');
+    const label=document.createElement('span');label.textContent=String(i+1).padStart(2,'0');
+    button.append(canvas,label);button.addEventListener('click',()=>showPage(i));
+    $('filmstrip').append(button);state.observer.observe(button);
   }
-
-  clearTimeout(state.typingResetTimer);
-  state.typingResetTimer = setTimeout(endTypingGroup, 800);
-  return state.typingGroup;
+  showPage(state.page);
+  renderImages();
+  syncHistory();
 }
-
-function recordEditorState(group = null) {
-  state.editorHistory.record(snapshotEditorState(), { group });
-  syncUndoControl();
-}
-
-function render(restoreSnapshot = null) {
-  const viewport = restoreSnapshot || captureEditorViewport(elements.text, elements.panel);
-  syncRangeLabels();
-  syncAvatarControl();
-  const settings = readSettings();
-  const result = renderArticle(elements.text.value, settings, state.avatarImage);
-  state.canvases = result.canvases;
-  elements.preview.replaceChildren();
-
-  for (const [index, canvas] of state.canvases.entries()) {
-    const frame = document.createElement('section');
-    frame.className = 'page-frame';
-
-    const label = document.createElement('span');
-    label.className = 'page-label';
-    label.textContent = `第 ${index + 1} 页`;
-
-    const view = document.createElement('div');
-    view.className = 'canvas-wrap';
-    view.appendChild(canvas);
-
-    frame.append(label, view);
-    elements.preview.appendChild(frame);
-  }
-
-  elements.count.textContent = `${state.canvases.length} 张`;
-  renderImageList();
-  syncUndoControl();
-  restoreEditorViewport(elements.text, elements.panel, viewport);
-}
-
-function snapshotWithSelection(snapshot, selectionStart, selectionEnd) {
-  return {
-    ...snapshot,
-    selectionStart,
-    selectionEnd,
-    active: true,
-  };
-}
-
-function applyTextEdit(result, viewport = captureEditorViewport(elements.text, elements.panel)) {
-  endTypingGroup();
-  elements.text.value = result.value;
-  elements.text.focus({ preventScroll: true });
-  elements.text.setSelectionRange(result.selectionStart, result.selectionEnd);
-  recordEditorState();
-  saveDraft();
-  render(snapshotWithSelection(viewport, result.selectionStart, result.selectionEnd));
-}
-
-function undoLastEdit() {
-  endTypingGroup();
-  const previous = state.editorHistory.undo();
-  if (!previous) {
-    syncUndoControl();
-    return;
-  }
-
-  const viewport = captureEditorViewport(elements.text, elements.panel);
-  elements.text.value = previous.value;
-  elements.text.focus({ preventScroll: true });
-  elements.text.setSelectionRange(previous.selectionStart, previous.selectionEnd);
-  saveDraft();
-  syncUndoControl();
-  render(snapshotWithSelection(viewport, previous.selectionStart, previous.selectionEnd));
-}
-
-function renderImageList() {
-  elements.imageList.replaceChildren();
-  const images = extractReferencedImageIds(elements.text.value)
-    .map((id) => state.images[id])
-    .filter(Boolean);
-
-  if (!images.length) {
-    const empty = document.createElement('div');
-    empty.className = 'image-empty';
-    empty.textContent = '还没有插入图片';
-    elements.imageList.appendChild(empty);
-    return;
-  }
-
-  for (const imageInfo of images) {
-    const item = document.createElement('div');
-    item.className = 'image-item';
-
-    const thumb = document.createElement('div');
-    thumb.className = 'image-thumb';
-    const thumbImage = document.createElement('img');
-    thumbImage.alt = imageInfo.name || imageInfo.id;
-    thumbImage.src = imageInfo.image.src;
-    thumb.appendChild(thumbImage);
-
-    const details = document.createElement('div');
-    details.className = 'image-details';
-
-    const name = document.createElement('div');
-    name.className = 'image-name';
-    name.textContent = imageInfo.name || imageInfo.id;
-
-    const meta = document.createElement('span');
-    meta.className = 'image-meta';
-    meta.textContent = `${imageInfo.width} x ${imageInfo.height}`;
-
-    const marker = document.createElement('button');
-    marker.type = 'button';
-    marker.className = 'image-token';
-    marker.textContent = `[[图片:${imageInfo.id}]]`;
-    marker.title = '复制图片标记';
-    marker.addEventListener('click', () => {
-      navigator.clipboard?.writeText(marker.textContent);
-    });
-
-    details.append(name, meta, marker);
-
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.className = 'image-delete';
-    deleteButton.textContent = '×';
-    deleteButton.setAttribute('aria-label', `删除 ${imageInfo.name || imageInfo.id}`);
-    deleteButton.title = '从正文和预览里删除这张图片';
-    deleteButton.addEventListener('click', () => {
-      const viewport = captureEditorViewport(elements.text, elements.panel);
-      const value = removeImageReference(elements.text.value, imageInfo.id);
-      const selectionStart = Math.min(elements.text.selectionStart, value.length);
-      const selectionEnd = Math.min(elements.text.selectionEnd, value.length);
-      applyTextEdit(
-        {
-          value,
-          selectionStart,
-          selectionEnd,
-        },
-        viewport,
-      );
-    });
-
-    item.append(thumb, details, deleteButton);
-    elements.imageList.appendChild(item);
+function renderImages() {
+  $('imageList').replaceChildren();
+  for(const id of extractReferencedImageIds(editor.value)){
+    const info=state.images[id],item=document.createElement('div');item.className='image-item';
+    if(info?.image){const img=document.createElement('img');img.src=info.dataUrl;img.alt=info.name;img.className='image-thumb';item.append(img);}
+    const detail=document.createElement('div');detail.className='image-info';
+    const name=document.createElement('div');name.className='image-name';name.textContent=info?.name||'图片缺失：'+id;
+    const meta=document.createElement('div');meta.className='image-meta';meta.textContent=info?.image?info.width+' × '+info.height:'图片无法读取，原数据已保留，请备份后重新插入';
+    detail.append(name,meta);item.append(detail);
+    const remove=document.createElement('button');remove.className='image-delete';remove.textContent='×';remove.setAttribute('aria-label','删除 '+(info?.name||id));
+    remove.disabled=!state.ready || state.saveBlocked;
+    remove.addEventListener('click',()=>{const value=removeImageReference(editor.value,id);const selection=Math.min(editor.selectionStart,value.length);applyEdit({value,selectionStart:selection,selectionEnd:selection});toast('图片已移除，可撤销恢复');});
+    item.append(remove);$('imageList').append(item);
   }
 }
-
-elements.text.value = readDraft(draftStorage, draftKey, sampleText);
-state.editorHistory = createEditorHistory(snapshotEditorState());
-
-function rememberControlViewport() {
-  state.activeControlViewport = {
-    ...captureEditorViewport(elements.text, elements.panel),
-    active: false,
-  };
+function insertText(marker,selectedStart=marker.length,selectedEnd=selectedStart) {
+  const start=editor.selectionStart,end=editor.selectionEnd;
+  applyEdit({value:editor.value.slice(0,start)+marker+editor.value.slice(end),selectionStart:start+selectedStart,selectionEnd:start+selectedEnd});
 }
-
-function ensureControlViewport() {
-  if (!state.activeControlViewport) rememberControlViewport();
-}
-
-function renderFromControl() {
-  render(state.activeControlViewport || captureEditorViewport(elements.text, elements.panel));
-}
-
-function releaseControlViewportSoon() {
-  requestAnimationFrame(() => {
-    state.activeControlViewport = null;
-  });
-}
-
-for (const control of elements.controls) {
-  control.addEventListener('pointerdown', rememberControlViewport, { capture: true });
-  control.addEventListener('focus', ensureControlViewport);
-  control.addEventListener('keydown', ensureControlViewport);
-  control.addEventListener('input', renderFromControl);
-  control.addEventListener('change', () => {
-    if (shouldRenderControlChange(control)) renderFromControl();
-    releaseControlViewportSoon();
-  });
-  control.addEventListener('blur', releaseControlViewportSoon);
-}
-
-elements.text.addEventListener('input', () => {
-  recordEditorState(currentTypingGroup());
-  saveDraft();
-  render();
-});
-
-elements.darkModeButton.addEventListener('click', () => {
-  applyColorPresetToControls(elements.controls, darkModeColorPreset);
-  render(captureEditorViewport(elements.text, elements.panel));
-});
-
-function applyBoldToSelection() {
-  const viewport = captureEditorViewport(elements.text, elements.panel);
-  const start = elements.text.selectionStart;
-  const end = elements.text.selectionEnd;
-  const result = wrapBoldSelection(elements.text.value, start, end);
-
-  applyTextEdit(result, viewport);
-}
-
-elements.boldButton.addEventListener('click', () => {
-  applyBoldToSelection();
-});
-
-elements.undoButton.addEventListener('click', () => {
-  undoLastEdit();
-});
-
-elements.bulletButton.addEventListener('click', () => {
-  const viewport = captureEditorViewport(elements.text, elements.panel);
-  const result = applyBulletList(elements.text.value, elements.text.selectionStart, elements.text.selectionEnd);
-  applyTextEdit(result, viewport);
-});
-
-elements.quoteButton.addEventListener('click', (event) => {
-  event.stopPropagation();
-  const shouldOpen = elements.quoteColorPopover.hidden;
-  const viewport = captureEditorViewport(elements.text, elements.panel);
-  const result = toggleQuoteSelection(
-    elements.text.value,
-    elements.text.selectionStart,
-    elements.text.selectionEnd,
-  );
-
-  applyTextEdit(result, viewport);
-  syncQuoteColorControls(elements.quoteSwatches, elements.quoteColorInput.value);
-  setQuotePopoverOpen(
-    elements.quoteButton,
-    elements.quoteColorPopover,
-    shouldOpen,
-    null,
-    elements.quoteSwatches,
-  );
-});
-
-for (const swatch of elements.quoteSwatches) {
-  swatch.addEventListener('pointerdown', rememberControlViewport, { capture: true });
-  swatch.addEventListener('click', (event) => {
-    event.stopPropagation();
-    applyQuoteColor(elements.quoteColorInput, elements.quoteSwatches, swatch.dataset.quoteColor);
-    setQuotePopoverOpen(elements.quoteButton, elements.quoteColorPopover, false, elements.text);
-    releaseControlViewportSoon();
-  });
-}
-
-elements.quoteColorInput.addEventListener('input', () => {
-  syncQuoteColorControls(elements.quoteSwatches, elements.quoteColorInput.value);
-});
-
-elements.quoteColorInput.addEventListener('change', () => {
-  setQuotePopoverOpen(elements.quoteButton, elements.quoteColorPopover, false, elements.text);
-});
-
-document.addEventListener('click', (event) => {
-  if (!elements.quoteColorPopover.hidden && !elements.quoteTool.contains(event.target)) {
-    setQuotePopoverOpen(elements.quoteButton, elements.quoteColorPopover, false);
+async function hydrateProject(project,tolerant=false) {
+  const images={};let missing=0;
+  for(const info of project.images||[]){
+    try { const image=await decodeImage(info.dataUrl);images[info.id]={...info,image,width:image.naturalWidth,height:image.naturalHeight}; }
+    catch(error) { if(!tolerant)throw error;missing+=1;images[info.id]={...info,image:null,width:0,height:0}; }
   }
-});
-
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !elements.quoteColorPopover.hidden) {
-    event.preventDefault();
-    setQuotePopoverOpen(elements.quoteButton, elements.quoteColorPopover, false, elements.quoteButton);
+  let avatar=null;
+  if(project.avatar) {
+    try { avatar={...project.avatar,image:await decodeImage(project.avatar.dataUrl)}; }
+    catch(error) { if(!tolerant)throw error;missing+=1;avatar={...project.avatar,image:null}; }
   }
-});
-
-elements.text.addEventListener('keydown', (event) => {
-  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
-    event.preventDefault();
-    undoLastEdit();
-    return;
-  }
-
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
-    event.preventDefault();
-    applyBoldToSelection();
-  }
-});
-
-elements.codeButton.addEventListener('click', () => {
-  const viewport = captureEditorViewport(elements.text, elements.panel);
-  const marker = '\n\n```js\n// 在这里写代码\n```\n\n';
-  const start = elements.text.selectionStart;
-  const end = elements.text.selectionEnd;
-  const value = elements.text.value;
-  const codeStart = start + '\n\n```js\n'.length;
-  const codeEnd = codeStart + '// 在这里写代码'.length;
-  applyTextEdit(
-    {
-      value: value.slice(0, start) + marker + value.slice(end),
-      selectionStart: codeStart,
-      selectionEnd: codeEnd,
-    },
-    viewport,
-  );
-});
-
-elements.pageBreakButton.addEventListener('click', () => {
-  const viewport = captureEditorViewport(elements.text, elements.panel);
-  const marker = '\n\n   \n\n';
-  const start = elements.text.selectionStart;
-  const end = elements.text.selectionEnd;
-  const value = elements.text.value;
-  applyTextEdit(
-    {
-      value: value.slice(0, start) + marker + value.slice(end),
-      selectionStart: start + marker.length,
-      selectionEnd: start + marker.length,
-    },
-    viewport,
-  );
-});
-
-elements.imageButton.addEventListener('click', () => {
-  elements.inlineImageInput.click();
-});
-
-elements.inlineImageInput.addEventListener('change', async () => {
-  const file = elements.inlineImageInput.files?.[0];
-  if (!file) return;
-
-  const viewport = captureEditorViewport(elements.text, elements.panel);
-  const selectionStart = elements.text.selectionStart;
-  const selectionEnd = elements.text.selectionEnd;
-  const id = `img-${state.nextImageId}`;
-  state.nextImageId += 1;
-
-  try {
-    const imageInfo = await loadImageFile(file);
-    state.images[id] = {
-      id,
-      ...imageInfo,
-    };
-
-    elements.inlineImageInput.value = '';
-    applyTextEdit(insertImageReference(elements.text.value, id, selectionStart, selectionEnd), viewport);
-  } catch (error) {
-    elements.inlineImageInput.value = '';
-    console.error(error);
-  }
-});
-
-elements.avatarSelectButton.addEventListener('click', () => {
-  elements.avatarInput.click();
-});
-
-elements.avatarInput.addEventListener('change', async () => {
-  const file = elements.avatarInput.files?.[0];
-  if (!file) return;
-
-  elements.avatarStatus.textContent = '正在读取头像...';
-  try {
-    const loaded = await loadRetainedImageFile(file);
-    state.avatarRelease?.();
-    state.avatarImage = loaded.image;
-    state.avatarRelease = loaded.release;
-    state.avatarName = loaded.name;
-    elements.avatarInput.value = '';
+  return {project,images,avatar,missing};
+}
+function enableEditing(enabled) {
+  editor.disabled=!enabled;
+  for(const control of controls)control.disabled=!enabled;
+  for(const control of document.querySelectorAll('.text-tools button,.preset'))control.disabled=!enabled;
+  for(const id of ['sizePreset','avatarSelectButton','avatarRemoveButton','resetLayout'])$(id).disabled=!enabled;
+}
+function applyProject({project,images,avatar,missing=0}) {
+  state.ready=true;state.saveBlocked=false;state.recoveryProject=null;enableEditing(true);
+  state.documentEpoch+=1;state.images=images;state.avatar=avatar;
+  state.settings=cleanSettings(project.settings);editor.value=project.text;state.page=0;state.zoom=null;
+  editor.setSelectionRange(0,0);state.history=createEditorHistory({value:editor.value});
+  endGroup();syncControls();render();stageProject(projectSnapshot());queueSave();
+  if(missing)toast('有 '+missing+' 张图片无法读取，正文和原始图片数据已保留。请先备份，再重新插图。',true);
+}
+function backup() {
+  const source=state.recoveryProject??projectSnapshot();
+  const content=typeof source==='string'?source:JSON.stringify(source,null,2);
+  downloadBlob(new Blob([content],{type:'application/json'}),filename()+'-'+(state.recoveryProject?'原始草稿':'项目')+'.json');
+  toast('项目备份已开始下载，包含正文、样式和图片');
+}
+function filename() {return (state.settings.articleTitle||'我的图文').replace(/[\\/:*?"<>|\r\n]/g,'').trim().slice(0,36)||'我的图文';}
+function requestReplace(project,title) {
+  state.pendingProject=project;$('replaceTitle').textContent=title;$('replaceMessage').textContent='此操作会替换当前作品。建议先下载项目备份，保留正文、图片和样式。';
+  $('confirmReplace').textContent='确认'+title;$('replaceDialog').showModal();
+}
+function openExport() {
+  render();$('exportSummary').textContent=state.pages.length+' 张卡片 · '+$('canvasDimensions').textContent+' · 高清 PNG';
+  $('exportCurrentLabel').textContent='保存第 '+(state.page+1)+' 张卡片';$('exportProgress').textContent='';$('exportDialog').showModal();
+}
+async function exportImages(all) {
+  if(state.exporting)return;
+  state.exporting=true;$('exportAll').disabled=true;$('exportCurrent').disabled=true;
+  try{
+    await document.fonts.load('400 43px "XHS Reference Serif"');
+    await document.fonts.load('800 64px "XHS Reference Serif"');
+    await document.fonts.ready;
     render();
-  } catch (error) {
-    elements.avatarInput.value = '';
-    syncAvatarControl();
-    console.error(error);
-  }
-});
-
-elements.avatarRemoveButton.addEventListener('click', () => {
-  state.avatarRelease?.();
-  state.avatarImage = null;
-  state.avatarRelease = null;
-  state.avatarName = '';
-  elements.avatarInput.value = '';
-  render();
-});
-
-elements.exportButton.addEventListener('click', async () => {
-  const total = state.canvases.length;
-  if (!total) return;
-
-  const defaultLabel = '批量导出全部 PNG';
-  clearTimeout(state.exportResetTimer);
-  elements.exportButton.disabled = true;
-
-  try {
-    if (typeof window.showDirectoryPicker === 'function') {
-      await exportCanvasesToDirectory(state.canvases, {
-        showDirectoryPicker: window.showDirectoryPicker.bind(window),
-        onProgress: (completed, pageTotal) => {
-          elements.exportButton.textContent = completed
-            ? `正在导出 ${completed} / ${pageTotal}`
-            : `准备导出 ${pageTotal} 张`;
-        },
-      });
-      elements.exportButton.textContent = `已导出 ${total} 张`;
-    } else {
-      state.canvases.forEach((canvas, index) => {
-        setTimeout(() => downloadCanvas(canvas, `xiaohongshu-page-${String(index + 1).padStart(2, '0')}.png`), index * 150);
-      });
-      elements.exportButton.textContent = `已开始导出 ${total} 张`;
+    const settings=effectiveSettings(state.settings.outputScale),pages=[...state.pages],avatar=state.avatar?.image,prefix=filename();
+    if(all && pages.length>200)throw new Error('超过 200 张卡片，请分成多个作品后导出');
+    const selected=all?pages:[pages[state.page]],files=[];
+    for(const [i,page] of selected.entries()){
+      $('exportProgress').textContent='正在生成 '+(i+1)+' / '+selected.length+' 张图片…';
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const canvas=drawPage(page,settings,avatar,pages.length);
+      const blob=await canvasBlob(canvas);canvas.width=0;
+      files.push({name:prefix+'-'+String(page.index+1).padStart(2,'0')+'.png',blob});
     }
-  } catch (error) {
-    if (error?.name === 'AbortError') {
-      elements.exportButton.textContent = defaultLabel;
-    } else {
-      elements.exportButton.textContent = '导出失败，请重试';
-      console.error(error);
-    }
-  } finally {
-    elements.exportButton.disabled = false;
-    state.exportResetTimer = setTimeout(() => {
-      elements.exportButton.textContent = defaultLabel;
-    }, 2200);
+    if(all){$('exportProgress').textContent='正在打包 ZIP…';downloadBlob(await makeZip(files),prefix+'-全部卡片.zip');}
+    else downloadBlob(files[0].blob,files[0].name);
+    $('exportProgress').textContent='已发起下载：'+selected.length+' 张卡片。请在浏览器下载列表查看。';toast(all?'全部卡片已打包，开始下载 ZIP':'当前卡片 PNG 已开始下载');
+  }catch(error){$('exportProgress').textContent=error.message||'导出失败，请重试';toast(error.message||'导出失败，请重试',true);}
+  finally{state.exporting=false;$('exportAll').disabled=false;$('exportCurrent').disabled=false;}
+}
+for(const preset of presets){
+  const button=document.createElement('button');button.className='preset';button.dataset.preset=preset.id;button.setAttribute('aria-label',preset.name);button.title=preset.description;
+  const sample=document.createElement('div');sample.className='preset-sample';sample.style.background=preset.backgroundColor;sample.style.color=preset.textColor;
+  const text=document.createElement('strong');text.textContent='字里';sample.append(text);
+  for(let i=0;i<2;i++){const line=document.createElement('div');line.className='preset-line'+(i?' short':'');sample.append(line);}
+  const label=document.createElement('span');label.className='preset-name';label.textContent=preset.name;
+  const selected=document.createElement('span');selected.className='preset-selected';selected.textContent='✓';
+  button.append(sample,label,selected);$('presetGrid').append(button);
+  button.addEventListener('click',()=>{
+    const {id,name,description,...colors}=preset;Object.assign(state.settings,colors,{presetId:id});syncControls();changed();
+  });
+}
+for(const control of controls){
+  control.addEventListener('input',()=>{
+    const key=control.dataset.setting;state.settings[key]=readSettingControlValue(state.settings[key],control);
+    if(control.type==='color')state.settings.presetId=null;
+    syncControls();changed();
+  });
+}
+editor.addEventListener('compositionstart',()=>{state.composing=true;});
+editor.addEventListener('compositionend',()=>{state.composing=false;record(typingGroup());changed();});
+editor.addEventListener('input',event=>{if(!event.isComposing && !state.composing){record(typingGroup());changed();}});
+for(const button of document.querySelectorAll('.text-tools button'))button.addEventListener('mousedown',e=>e.preventDefault());
+$('undoButton').onclick=()=>historyMove('undo');$('redoButton').onclick=()=>historyMove('redo');
+$('boldButton').onclick=()=>applyEdit(wrapBoldSelection(editor.value,editor.selectionStart,editor.selectionEnd));
+$('bulletButton').onclick=()=>applyEdit(applyBulletList(editor.value,editor.selectionStart,editor.selectionEnd));
+$('quoteButton').onclick=()=>applyEdit(toggleQuoteSelection(editor.value,editor.selectionStart,editor.selectionEnd));
+$('headingButton').onclick=()=>applyEdit(toggleHeadingSelection(editor.value,editor.selectionStart,editor.selectionEnd));
+$('pageBreakButton').onclick=()=>insertText('\n\n[[换页]]\n\n');
+$('codeButton').onclick=()=>{
+  const prefix='\n\n```js\n',placeholder='// 在这里写代码';
+  insertText(prefix+placeholder+'\n```\n\n',prefix.length,prefix.length+placeholder.length);
+};
+let uploadSelection=null;
+$('imageButton').onclick=()=>{if(extractReferencedImageIds(editor.value).length>=100)return toast('每个项目最多 100 张图片，请拆分作品',true);uploadSelection={start:editor.selectionStart,end:editor.selectionEnd,value:editor.value,epoch:state.documentEpoch};$('inlineImageInput').click();};
+$('inlineImageInput').onchange=async()=>{
+  const file=$('inlineImageInput').files?.[0];if(!file)return;
+  const selection=uploadSelection;const epoch=state.documentEpoch;$('imageButton').disabled=true;
+  try{
+    const dataUrl=await fileToDataUrl(file),image=await decodeImage(dataUrl);
+    if(epoch!==state.documentEpoch)return;
+    const id='img-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+    const start=selection?.value===editor.value?selection.start:editor.selectionStart,end=selection?.value===editor.value?selection.end:editor.selectionEnd;
+    const result=insertImageReference(editor.value,id,start,end),info={id,name:file.name,dataUrl,image,width:image.naturalWidth,height:image.naturalHeight};
+    const candidate=projectSnapshot();candidate.text=result.value;candidate.images.push({id,name:file.name,dataUrl});validateProject(candidate);
+    state.images[id]=info;applyEdit(result);toast('图片已插入，正在保存草稿');
+  }catch(error){toast(error.message,true);}finally{$('inlineImageInput').value='';$('imageButton').disabled=false;}
+};
+$('avatarSelectButton').onclick=()=>$('avatarInput').click();
+$('avatarInput').onchange=async()=>{
+  const file=$('avatarInput').files?.[0];if(!file)return;const epoch=state.documentEpoch;$('avatarSelectButton').disabled=true;
+  try{const dataUrl=await fileToDataUrl(file),image=await decodeImage(dataUrl);if(epoch!==state.documentEpoch)return;const candidate=projectSnapshot();candidate.avatar={name:file.name,dataUrl};validateProject(candidate);state.avatar={name:file.name,dataUrl,image};syncControls();changed();toast('头像已更新');}
+  catch(error){toast(error.message,true);}finally{$('avatarInput').value='';$('avatarSelectButton').disabled=false;}
+};
+$('avatarRemoveButton').onclick=()=>{state.avatar=null;syncControls();changed();toast('头像已移除');};
+$('importButton').onclick=()=>$('importInput').click();
+$('importInput').onchange=async()=>{
+  const file=$('importInput').files?.[0];if(!file)return;
+  try{
+    if(file.size>60*1024*1024)throw new Error('项目文件过大，请选择小于 60 MB 的文件');
+    const content=await file.text();
+    if(file.name.toLowerCase().endsWith('.json')){const project=validateProject(JSON.parse(content));requestReplace(await hydrateProject(project),'导入项目');}
+    else {if(content.length>100000)throw new Error('正文最多支持 10 万字符');requestReplace(await hydrateProject({version:1,text:content,settings:{...state.settings,articleTitle:file.name.replace(/\.(txt|md)$/i,'')},images:[],avatar:state.avatar?{name:state.avatar.name,dataUrl:state.avatar.dataUrl}:null}),'导入正文');}
+  }catch(error){toast(error instanceof SyntaxError?'文件内容不是有效的项目 JSON':error.message,true);}
+  finally{$('importInput').value='';}
+};
+$('newButton').onclick=()=>requestReplace({project:{version:1,text:'',settings:{...defaults,articleTitle:'',authorName:state.settings.authorName,authorDate:state.settings.authorDate},images:[],avatar:null},images:{},avatar:null},'新建图文');
+$('confirmReplace').onclick=()=>{const project=state.pendingProject;if(!project)return;applyProject(project);state.pendingProject=null;$('replaceDialog').close();toast('作品已更新');};
+$('backupBeforeReplace').onclick=backup;$('backupButton').onclick=backup;
+$('prevPage').onclick=()=>showPage(state.page-1,true);$('nextPage').onclick=()=>showPage(state.page+1,true);
+$('zoomOut').onclick=()=>{state.zoom=Math.max(.1,(state.zoom??$('preview').clientWidth/1080)-.05);resizePreview();};
+$('zoomIn').onclick=()=>{state.zoom=Math.min(1.5,(state.zoom??$('preview').clientWidth/1080)+.05);resizePreview();};
+$('zoomFit').onclick=()=>{state.zoom=null;resizePreview();};
+$('sizePreset').onchange=()=>{state.settings.outputScale=Number($('sizePreset').value)/1080;changed();};
+$('resetLayout').onclick=()=>{for(const key of ['fontSize','fontWeight','lineHeight','paragraphGap','titleFontSize','titleLetterSpacing','marginTop','marginLeft','marginRight'])state.settings[key]=defaults[key];syncControls();changed();toast('已恢复默认字号、间距和留白');};
+for(const button of document.querySelectorAll('[data-tab]')){
+  button.onclick=()=>{
+    for(const tab of document.querySelectorAll('[data-tab]')){const active=tab===button;tab.setAttribute('aria-selected',String(active));$('tab-'+tab.dataset.tab).hidden=!active;}
+    document.querySelector('.settings-scroll').scrollTop=0;
+  };
+}
+for(const button of document.querySelectorAll('[data-mobile]'))button.onclick=()=>{document.querySelector('.app').dataset.mobileView=button.dataset.mobile;for(const tab of document.querySelectorAll('[data-mobile]'))tab.classList.toggle('active',tab===button);requestAnimationFrame(resizePreview);};
+$('helpButton').onclick=()=>$('helpDialog').showModal();$('exportButton').onclick=openExport;
+$('exportAll').onclick=()=>exportImages(true);$('exportCurrent').onclick=()=>exportImages(false);
+for(const button of document.querySelectorAll('[data-close]'))button.onclick=()=>$(button.dataset.close).close();
+for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+document.addEventListener('keydown',event=>{
+  if(!(event.ctrlKey||event.metaKey)||event.isComposing)return;
+  const key=event.key.toLowerCase();
+  if(key==='s'){event.preventDefault();if(!$('exportDialog').open)openExport();return;}
+  if(event.target!==editor)return;
+  if(key==='z'){event.preventDefault();historyMove(event.shiftKey?'redo':'undo');}
+  if(key==='y'){event.preventDefault();historyMove('redo');}
+  if(key==='b'){event.preventDefault();$('boldButton').click();}
+});
+new ResizeObserver(resizePreview).observe($('canvasStage'));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')queueSave();});
+window.addEventListener('pagehide',()=>{if(!state.ready || state.saveBlocked)return;stageProject(projectSnapshot());queueSave();});
+enableEditing(false);
+for(const id of ['newButton','importButton','backupButton','exportButton'])$(id).disabled=true;
+try{
+  const restored=await loadProject();
+  if(restored){applyProject(await hydrateProject(restored,true));}
+  else{
+    let storage=null;try{storage=localStorage;}catch{}
+    const text=readDraft(storage,'graphic-layout-article-draft',sampleText);
+    applyProject({project:{version:1,text,settings:defaults,images:[],avatar:null},images:{},avatar:null});
+    if(text!==sampleText)toast('已恢复旧版正文；原版未保存的图片需要重新插入');
   }
-});
-
-syncQuoteColorControls(elements.quoteSwatches, elements.quoteColorInput.value);
-render();
-document.fonts?.ready.then(render);
-
-window.addEventListener('beforeunload', () => {
-  state.avatarRelease?.();
-});
+}catch(error){
+  state.saveBlocked=true;state.recoveryProject=error.recoveryProject??null;
+  editor.value=typeof error.recoveryProject?.text==='string'?error.recoveryProject.text:'';
+  state.history=createEditorHistory({value:editor.value});syncControls();render();
+  saveLabel('恢复失败，已暂停保存',true);toast('草稿无法恢复，原记录未被覆盖。请先下载原始备份，再新建或导入项目。',true);
+}
+finally{for(const id of ['newButton','importButton','backupButton','exportButton'])$(id).disabled=false;}
+document.fonts.load('400 43px "XHS Reference Serif"').then(()=>document.fonts.load('800 64px "XHS Reference Serif"')).then(render).catch(()=>toast('内置字体暂时未加载，将使用系统字体',true));

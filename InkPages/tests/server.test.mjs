@@ -23,6 +23,36 @@ test('resolveRequestPath blocks parent-directory traversal attempts', () => {
 
 test('getContentType serves local font files with a font MIME type', () => {
   assert.equal(getContentType('assets/fonts/NotoSerifSC-VF.ttf'), 'font/ttf');
+  assert.equal(getContentType('assets/fonts/NotoSerifSC-VF.woff2'), 'font/woff2');
+});
+
+test('resolveRequestPath keeps dotfiles private', () => {
+  const root = resolve('fixture-root');
+  assert.equal(resolveRequestPath(root, '/.env'), null);
+  assert.equal(resolveRequestPath(root, '/.git/config'), null);
+});
+
+test('the default server serves the application independently of the working directory', async (t) => {
+  const server = createStaticServer();
+  server.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const page = await fetch(origin);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /正文内容/);
+  for (const [path, type] of [
+    ['/src/app.js', 'text/javascript; charset=utf-8'],
+    ['/src/appearance.js', 'text/javascript; charset=utf-8'],
+    ['/favicon.svg', 'image/svg+xml'],
+    ['/assets/fonts/NotoSerifSC-VF.woff2', 'font/woff2'],
+  ]) {
+    const response = await fetch(origin + path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('content-type'), type, path);
+    await response.arrayBuffer();
+  }
 });
 
 test('createStaticServer returns 404 for directories without index files', async (t) => {

@@ -345,7 +345,7 @@ function itemsToLine(items) {
 }
 
 export function wrapParagraph(paragraph, settings, measureText, style = {}) {
-  const maxWidth = settings.width - settings.marginLeft - settings.marginRight;
+  const maxWidth = style.maxWidth ?? settings.width - settings.marginLeft - settings.marginRight;
   const chars = Array.from(paragraph);
   const lines = [];
   let current = '';
@@ -619,6 +619,7 @@ export function layoutArticle(text, rawSettings = {}, measureText) {
         fontFamily: settings.fontFamily,
         fontWeight: 800,
         type: 'heading',
+        maxWidth: settings.width - settings.marginLeft - settings.marginRight - settings.headingBarWidth - 24,
       };
       const lines = wrapParagraph(articleBlock.text, settings, measureText, style);
       const requiredHeight = lines.length * settings.headingLineHeight + settings.headingGap;

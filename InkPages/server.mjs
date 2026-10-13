@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const port = Number(process.env.PORT || 4174);
 
@@ -16,6 +16,7 @@ const types = {
   '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
 };
 
 function isInsideRoot(root, filePath) {
@@ -30,7 +31,7 @@ export function resolveRequestPath(root, pathname) {
     .split('/')
     .filter(Boolean);
 
-  if (segments.some((segment) => segment === '..')) return null;
+  if (segments.some((segment) => segment.startsWith('.'))) return null;
 
   const filePath = resolve(root, ...(segments.length ? segments : ['index.html']));
   return isInsideRoot(root, filePath) ? filePath : null;
@@ -40,7 +41,7 @@ export function getContentType(filePath) {
   return types[extname(filePath).toLowerCase()] || 'application/octet-stream';
 }
 
-export function createStaticServer(root = process.cwd()) {
+export function createStaticServer(root = fileURLToPath(new URL('.', import.meta.url))) {
   return createServer(async (request, response) => {
     const url = new URL(request.url || '/', `http://${request.headers.host}`);
     let pathname = url.pathname;
@@ -86,7 +87,7 @@ export function createStaticServer(root = process.cwd()) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  createStaticServer().listen(port, () => {
+  createStaticServer().listen(port, '127.0.0.1', () => {
     console.log(`http://localhost:${port}`);
   });
 }

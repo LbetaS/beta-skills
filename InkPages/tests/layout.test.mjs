@@ -21,6 +21,13 @@ import {
 import { captureEditorViewport, restoreEditorViewport } from '../src/editorViewport.js';
 import { drawPage, formatPageNumber } from '../src/render.js';
 
+test('a list selection ending at the next line start leaves that line unchanged', () => {
+  const result = applyBulletList('first\nsecond\nthird', 0, 6);
+  assert.equal(result.value, '• first\nsecond\nthird');
+  assert.equal(result.selectionStart, 0);
+  assert.equal(result.selectionEnd, 8);
+});
+
 const measure = (text, style = {}) => {
   const size = style.fontSize ?? 42;
   let units = 0;
@@ -536,15 +543,6 @@ test('applyBulletList prefixes the current line when there is no selection', () 
   assert.equal(result.value, '标题\n• 执行方式');
   assert.equal(result.selectionStart, 7);
   assert.equal(result.selectionEnd, 7);
-});
-
-test('applyBulletList does not include a line touched only by the selection end', () => {
-  const value = 'first\nsecond\nthird';
-  const result = applyBulletList(value, 0, value.indexOf('second'));
-
-  assert.equal(result.value, '• first\nsecond\nthird');
-  assert.equal(result.selectionStart, 0);
-  assert.equal(result.selectionEnd, '• first\n'.length);
 });
 
 test('toggleQuoteSelection quotes the current paragraph and toggles it off', () => {

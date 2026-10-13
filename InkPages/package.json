@@ -1,7 +1,7 @@
 {
   "name": "inkpages",
-  "version": "1.1.0",
-  "description": "一个离线运行的中文长文分页排版和批量 PNG 导出工具",
+  "version": "2.0.0",
+  "description": "离线运行的 3:4 图文卡片创作工作台，支持深色模式、自动分页和高清 PNG/ZIP 导出",
   "type": "module",
   "license": "MIT",
   "author": "lbeta",
@@ -17,6 +17,6 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test tests/layout.test.mjs tests/server.test.mjs tests/imageFiles.test.mjs tests/exportImages.test.mjs tests/settingsControls.test.mjs tests/draftStorage.test.mjs tests/editorHistory.test.mjs tests/quoteControls.test.mjs"
+    "test": "node --test"
   }
 }

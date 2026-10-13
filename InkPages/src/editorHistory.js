@@ -26,12 +26,14 @@ export function createEditorHistory(initialSnapshot, limit = 100) {
       group: null,
     },
   ];
+  let cursor = 0;
 
   return {
     record(snapshot, { group = null } = {}) {
       const nextSnapshot = normalizeSnapshot(snapshot);
-      const current = entries.at(-1);
+      const current = entries[cursor];
       if (sameSnapshot(current.snapshot, nextSnapshot)) return false;
+      entries.splice(cursor + 1);
 
       if (group && current.group === group) {
         current.snapshot = nextSnapshot;
@@ -42,17 +44,24 @@ export function createEditorHistory(initialSnapshot, limit = 100) {
         });
         if (entries.length > maximum) entries.shift();
       }
+      cursor = entries.length - 1;
       return true;
     },
 
     undo() {
-      if (entries.length <= 1) return null;
-      entries.pop();
-      return { ...entries.at(-1).snapshot };
+      if (cursor <= 0) return null;
+      cursor -= 1;
+      return { ...entries[cursor].snapshot };
     },
 
     canUndo() {
-      return entries.length > 1;
+      return cursor > 0;
     },
+    redo() {
+      if (cursor >= entries.length - 1) return null;
+      cursor += 1;
+      return { ...entries[cursor].snapshot };
+    },
+    canRedo() { return cursor < entries.length - 1; },
   };
 }

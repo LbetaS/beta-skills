@@ -85,20 +85,22 @@ function drawAuthorHeader(context, settings, avatarImage, avatarY) {
     const sy = ((avatarImage.naturalHeight || avatarImage.height) - side) / 2;
     context.drawImage(avatarImage, sx, sy, side, side, avatarX, avatarY, avatarSize, avatarSize);
   } else {
-    const gradient = context.createLinearGradient(avatarX, avatarY, avatarX + avatarSize, avatarY + avatarSize);
-    gradient.addColorStop(0, '#1d9bf0');
-    gradient.addColorStop(1, '#b7e2ff');
-    context.fillStyle = gradient;
+    context.fillStyle = settings.accentColor;
     context.fillRect(avatarX, avatarY, avatarSize, avatarSize);
+    context.fillStyle = settings.backgroundColor;
+    context.font = `700 ${Math.round(avatarSize * 0.45)}px ${settings.fontFamily}`;
+    context.textAlign = 'center';
+    context.fillText(Array.from(settings.authorName || '文')[0], avatarX + avatarSize / 2, avatarY + avatarSize * 0.28);
+    context.textAlign = 'left';
   }
   context.restore();
 
   context.fillStyle = settings.textColor;
   context.font = `700 ${authorMetrics.authorNameFontSize}px ${settings.fontFamily}`;
-  context.fillText(settings.authorName || '霖贝塔', nameX, nameY);
+  context.fillText(settings.authorName || '作者', nameX, nameY, settings.width - settings.marginRight - nameX);
   context.fillStyle = settings.footerTextColor;
   context.font = `${settings.fontWeight} ${authorMetrics.authorDateFontSize}px ${settings.fontFamily}`;
-  context.fillText(settings.authorDate || '05/15', nameX, dateY);
+  context.fillText(settings.authorDate || '', nameX, dateY, settings.width - settings.marginRight - nameX);
 }
 
 function drawFirstPageHeader(context, settings, avatarImage) {
@@ -180,15 +182,22 @@ function drawFooter(context, page, settings, totalPages) {
     context.textBaseline = 'top';
     context.fillStyle = settings.footerTextColor;
     context.font = `400 24px ${settings.fontFamily}`;
-    context.fillText(footerTitle, settings.marginLeft, textY);
+    const availableWidth = settings.width - settings.marginLeft - settings.marginRight - 150;
+    let fittedTitle = footerTitle;
+    while (fittedTitle.length && context.measureText(fittedTitle + '…').width > availableWidth) {
+      fittedTitle = Array.from(fittedTitle).slice(0, -1).join('');
+    }
+    context.fillText(fittedTitle === footerTitle ? footerTitle : fittedTitle + '…', settings.marginLeft, textY);
   }
   context.restore();
   drawPageNumber(context, page, settings, totalPages);
 }
 
 export function drawPage(page, settings, avatarImage, totalPages = page.index + 1) {
-  const canvas = makeCanvas(settings.width, settings.height);
+  const scale = Math.max(1, Math.min(2, Number(settings.outputScale) || 1));
+  const canvas = makeCanvas(Math.round(settings.width * scale), Math.round(settings.height * scale));
   const context = canvas.getContext('2d');
+  if (scale !== 1) context.scale(scale, scale);
 
   context.fillStyle = settings.backgroundColor;
   context.fillRect(0, 0, settings.width, settings.height);
