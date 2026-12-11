@@ -14,6 +14,9 @@ export function validateProject(raw) {
     if (!image || typeof image.id !== 'string' || !/^img-[a-zA-Z0-9_-]+$/.test(image.id) || ids.has(image.id)) throw new Error('图片编号无效或重复');
     ids.add(image.id);
     validateImage(image.dataUrl);
+    if (image.layout !== undefined && (!image.layout || typeof image.layout !== 'object' || Array.isArray(image.layout))) {
+      throw new Error('图片排版设置格式错误');
+    }
   }
   if (raw.avatar) validateImage(raw.avatar.dataUrl);
   // Keep room for the full text limit and style edits so every backup stays importable.

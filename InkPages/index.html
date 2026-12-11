@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#121915"><meta name="description" content="把长文变成好看的 3:4 图文卡片。自动分页、自由排版、本地草稿与高清导出。">
+<meta name="theme-color" content="#f5f5f7"><meta name="description" content="把长文变成好看的 3:4 图文卡片。自动分页、自由排版、本地草稿与高清导出。">
 <script src="./src/appearance.js"></script>
-<title>图文排版工具 · 创作工作台</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./src/styles.css">
+<title>InkPages · 图文排版工作台</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
 <!-- Lucide icon vocabulary, ISC license. -->
@@ -29,58 +29,76 @@
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></symbol>
+<symbol id="i-align-center" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5 18h14"/></symbol>
+<symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M6 18h14"/></symbol>
+<symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
 </defs></svg>
 <header class="topbar">
-<a class="brand" href="./" aria-label="图文排版工具首页"><span class="brand-mark"><svg class="icon"><use href="#i-layout"/></svg></span><span>图文排版<span class="brand-divider">/</span><span class="brand-sub">创作工作台</span></span></a>
+<a class="brand" href="./" aria-label="InkPages 首页"><span class="brand-mark"><svg class="icon"><use href="#i-layout"/></svg></span><span>InkPages<span class="brand-divider">/</span><span class="brand-sub">图文排版</span></span></a>
 <div class="save-state" id="saveState" role="status"><span class="save-dot"></span>正在恢复草稿</div>
-<div class="top-actions"><button class="button quiet theme-toggle" id="themeToggle" aria-label="切换到浅色模式" title="切换到浅色模式"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span>深色模式</span></button><button class="button quiet" id="helpButton" aria-label="使用指南"><svg class="icon"><use href="#i-help"/></svg><span>使用指南</span></button><button class="button outline" id="backupButton" aria-label="项目备份" title="备份正文、样式和图片"><svg class="icon"><use href="#i-download"/></svg><span>项目备份</span></button><button class="button primary" id="exportButton"><svg class="icon"><use href="#i-download"/></svg><span>导出图片</span></button></div>
+<div class="top-actions"><button class="button quiet theme-toggle" id="themeToggle" aria-label="切换到深色外观" title="切换到深色外观"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span>浅色</span></button><button class="button quiet" id="helpButton" aria-label="使用说明"><svg class="icon"><use href="#i-help"/></svg><span>帮助</span></button><button class="button outline" id="backupButton" aria-label="项目备份" title="备份正文、样式和图片"><svg class="icon"><use href="#i-download"/></svg><span>备份</span></button><button class="button primary" id="exportButton"><svg class="icon"><use href="#i-download"/></svg><span>导出</span></button></div>
 </header>
 <nav class="mobile-tabs" aria-label="工作区"><button data-mobile="editor">正文</button><button data-mobile="preview" class="active">画布</button><button data-mobile="settings">样式</button></nav>
 <main class="app" data-mobile-view="preview">
 <aside class="panel editor-panel" aria-label="正文编辑">
-<div class="pane-heading"><h1><svg class="icon"><use href="#i-file"/></svg>我的图文</h1><button class="icon-button" id="newButton" aria-label="新建图文" title="新建图文"><svg class="icon"><use href="#i-plus"/></svg></button></div>
-<div class="editor-meta"><label class="field-label" for="articleTitle">作品标题</label><input class="title-input" id="articleTitle" data-setting="articleTitle" maxlength="80" placeholder="给你的作品起个标题"><div class="editor-subline"><span>正文内容</span><button class="text-button" id="importButton"><svg class="icon"><use href="#i-upload"/></svg>导入文件</button></div></div>
+<div class="pane-heading"><h1><svg class="icon"><use href="#i-file"/></svg>文稿</h1><button class="icon-button" id="newButton" aria-label="新建图文" title="新建图文"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+<div class="editor-meta"><label class="field-label" for="articleTitle">标题</label><input class="title-input" id="articleTitle" data-setting="articleTitle" maxlength="80" placeholder="输入标题"><div class="editor-subline"><span>正文内容</span><button class="text-button" id="importButton"><svg class="icon"><use href="#i-upload"/></svg>导入文件</button></div></div>
 <div class="text-tools" aria-label="正文工具">
 <button id="undoButton" class="tool-button" aria-label="撤销" title="撤销 Ctrl+Z" disabled><svg class="icon"><use href="#i-undo"/></svg></button><button id="redoButton" class="tool-button" aria-label="重做" title="重做 Ctrl+Shift+Z" disabled><svg class="icon"><use href="#i-redo"/></svg></button><span class="tool-separator"></span>
 <button id="boldButton" class="tool-button bold-icon" aria-label="加粗选中文字" title="加粗 Ctrl+B">B</button><button id="headingButton" class="tool-button" aria-label="设置小标题" title="当前行设为小标题">H<span class="tiny">1</span></button><button id="bulletButton" class="tool-button" aria-label="添加圆点列表" title="圆点列表"><svg class="icon"><use href="#i-list"/></svg></button>
 <div class="quote-tool" id="quoteTool"><button id="quoteButton" class="tool-button" aria-label="设置或取消强调引用" title="强调引用"><svg class="icon"><use href="#i-quote"/></svg></button></div>
 <button id="codeButton" class="tool-button" aria-label="插入代码模块" title="代码模块"><svg class="icon"><use href="#i-code"/></svg></button><button id="imageButton" class="tool-button" aria-label="插入图片" title="插入图片"><svg class="icon"><use href="#i-image"/></svg></button><button id="pageBreakButton" class="tool-button" aria-label="插入换页" title="在光标处换页"><svg class="icon"><use href="#i-break"/></svg></button>
 </div>
-<textarea id="articleText" spellcheck="false" aria-label="正文" maxlength="100000" placeholder="从一个想法开始…&#10;&#10;粘贴你的长文，画布会自动分页。"></textarea>
+<textarea id="articleText" spellcheck="false" aria-label="正文" maxlength="100000" placeholder="开始写作，或粘贴长文自动分页…"></textarea>
 <div class="image-list" id="imageList" aria-label="正文图片"></div>
-<div class="editor-footer"><span id="wordCount">0 字</span><span id="pageCount">0 张卡片</span><span class="local-label">本地自动保存</span></div><div class="editor-tip">用 <kbd>**文字**</kbd> 加粗，用 <kbd># 标题</kbd> 分章节</div>
+<div class="editor-footer"><span id="wordCount">0 字</span><span id="pageCount">0 张卡片</span><span class="local-label">本地自动保存</span></div><div class="editor-tip">支持 <kbd>**加粗**</kbd> 与 <kbd># 小标题</kbd></div>
 <input id="inlineImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><input id="importInput" type="file" accept=".txt,.md,.json" hidden>
 </aside>
 <section class="workspace" aria-label="卡片预览">
-<div class="workspace-toolbar"><div class="workspace-title"><span>画布预览</span><span class="ratio-badge">3:4</span></div><div class="zoom-control"><button class="icon-button" id="zoomOut" aria-label="缩小预览">−</button><button id="zoomFit" class="zoom-fit" title="适应画布">自适应</button><button class="icon-button" id="zoomIn" aria-label="放大预览">+</button></div></div>
+<div class="workspace-toolbar"><div class="workspace-title"><span>预览</span><span class="ratio-badge">3:4</span></div><div class="zoom-control"><button class="icon-button" id="zoomOut" aria-label="缩小预览">−</button><button id="zoomFit" class="zoom-fit" title="适应画布">自适应</button><button class="icon-button" id="zoomIn" aria-label="放大预览">+</button></div></div>
 <div class="canvas-stage" id="canvasStage"><div class="preview" id="preview" aria-live="off"></div></div>
 <div class="page-controls"><button class="icon-button" id="prevPage" aria-label="上一页"><svg class="icon"><use href="#i-left"/></svg></button><span id="pageIndicator">第 1 页 / 共 1 页</span><button class="icon-button" id="nextPage" aria-label="下一页"><svg class="icon"><use href="#i-right"/></svg></button><span class="canvas-dimensions" id="canvasDimensions">1080 × 1440 px</span></div>
 <div class="filmstrip-wrap"><div class="filmstrip" id="filmstrip" aria-label="卡片页面导航"></div></div>
-<div class="workspace-bottom"><span><svg class="icon"><use href="#i-check"/></svg>预览即导出效果</span><span id="previewStatus">自动分页 · 高清 PNG</span></div>
+<div class="workspace-bottom"><span><svg class="icon"><use href="#i-check"/></svg>所见即所得导出</span><span id="previewStatus">自动分页 · 高清 PNG</span></div>
 </section>
 <aside class="settings-panel" aria-label="排版设置">
-<div class="pane-heading"><h2><svg class="icon"><use href="#i-sliders"/></svg>设计面板</h2><span class="small-muted">自由调整</span></div>
-<div class="settings-tabs" role="tablist" aria-label="设计设置"><button role="tab" data-tab="style" aria-selected="true">样式</button><button role="tab" data-tab="layout" aria-selected="false">排版</button><button role="tab" data-tab="author" aria-selected="false">作者</button></div>
+<div class="pane-heading"><h2><svg class="icon"><use href="#i-sliders"/></svg>检查器</h2><span class="small-muted">实时预览</span></div>
+<div class="settings-tabs" role="tablist" aria-label="设计设置"><button role="tab" data-tab="style" aria-selected="true">样式</button><button role="tab" data-tab="layout" aria-selected="false">排版</button><button role="tab" data-tab="image" aria-selected="false">图片</button><button role="tab" data-tab="author" aria-selected="false">作者</button></div>
 <div class="settings-scroll">
 <section id="tab-style" role="tabpanel" aria-label="样式">
-<div class="section-title"><h3>选一个阅读氛围</h3><p>只换样式，保留你的内容</p></div><div class="preset-grid" id="presetGrid"></div>
-<div class="settings-group"><h3>自定义配色</h3>
-<label class="color-row" for="backgroundColor"><span>卡片背景</span><span class="color-input-wrap"><span id="backgroundHex"></span><input type="color" id="backgroundColor" data-setting="backgroundColor"></span></label>
-<label class="color-row" for="textColor"><span>正文文字</span><span class="color-input-wrap"><span id="textHex"></span><input type="color" id="textColor" data-setting="textColor"></span></label>
-<label class="color-row" for="pageNumberColor"><span>标题装饰与页码</span><span class="color-input-wrap"><input type="color" id="pageNumberColor" data-setting="pageNumberColor"></span></label>
-<label class="color-row" for="quoteColorInput"><span>强调引用</span><input type="color" id="quoteColorInput" data-setting="quoteColor"></label><div id="quoteColorPopover" hidden></div>
+<div class="style-section"><div class="style-section-label">主题</div><div class="preset-grid" id="presetGrid"></div></div>
+<div class="style-section"><div class="style-section-label">配色</div>
+<div class="inset-card color-swatch-grid">
+<label class="color-swatch" for="backgroundColor" title="卡片背景"><input type="color" id="backgroundColor" data-setting="backgroundColor"><span>背景</span><span id="backgroundHex" hidden></span></label>
+<label class="color-swatch" for="textColor" title="正文文字"><input type="color" id="textColor" data-setting="textColor"><span>文字</span><span id="textHex" hidden></span></label>
+<label class="color-swatch" for="pageNumberColor" title="标题装饰与页码"><input type="color" id="pageNumberColor" data-setting="pageNumberColor"><span>装饰</span></label>
+<label class="color-swatch" for="quoteColorInput" title="强调引用"><input type="color" id="quoteColorInput" data-setting="quoteColor"><span>引用</span></label>
+</div><div id="quoteColorPopover" hidden></div>
 </div>
-<div class="settings-group"><h3>文字风格</h3><label class="field"><span>正文字体</span><select id="fontFamily" data-setting="fontFamily"><option value='"XHS Reference Serif", "Noto Serif SC", SimSun, serif'>思源宋体 · 适合阅读</option><option value='"Microsoft YaHei", "PingFang SC", sans-serif'>现代黑体 · 清晰简洁</option><option value='KaiTi, STKaiti, serif'>楷体 · 手写气质</option></select></label></div>
-<div class="panel-note"><svg class="icon"><use href="#i-layout"/></svg><div><strong>好排版，让内容更好读</strong><p>颜色统一、留白充足，给每一个想法一点空间。</p></div></div>
+<div class="style-section"><div class="style-section-label">字体</div>
+<div class="inset-card inset-list">
+<label class="inset-row" for="fontFamily"><span>中文</span><select id="fontFamily" data-setting="fontFamily"><option value='Georgia, "New York", "Iowan Old Style", "XHS Reference Serif", "Noto Serif SC", "Songti SC", "STSong", serif'>思源宋体</option><option value='-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'>现代黑体</option><option value='Baskerville, Georgia, "New York", KaiTi, STKaiti, "Kaiti SC", serif'>经典楷体</option></select></label>
+<label class="inset-row" for="latinFontFamily"><span>英文</span><select id="latinFontFamily" data-setting="latinFontFamily"><option value="">跟随中文</option><option value='-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial'>SF Pro</option><option value='Georgia, "New York", "Iowan Old Style", "Times New Roman"'>Georgia</option><option value='Baskerville, "Palatino Linotype", Georgia'>Baskerville</option><option value='"SF Mono", ui-monospace, Menlo, Consolas'>SF Mono</option></select></label>
+</div>
+</div>
 </section>
 <section id="tab-layout" role="tabpanel" aria-label="排版" hidden>
 <div class="section-title"><h3>画布尺寸</h3><p>保持 3:4 比例，适合图文发布</p></div><label class="field"><span>导出尺寸</span><select id="sizePreset"><option value="1080">1080 × 1440 · 标准高清</option><option value="1440">1440 × 1920 · 超清</option></select></label>
-<div class="settings-group"><h3>文字与节奏</h3>
+<div class="settings-group"><h3>文字与行间距</h3>
 <label class="range-field">正文字号 <output data-output="fontSize"></output><input aria-label="正文字号" type="range" min="32" max="56" data-setting="fontSize"></label>
+<div class="control-label"><span>行间距预设</span><span class="control-hint">点击快选或拖动下方滑块</span></div>
+<div class="pill-grid four-col" role="group" aria-label="行间距快捷预设">
+<button type="button" data-line-spacing="1.4" aria-pressed="false">紧凑</button>
+<button type="button" data-line-spacing="1.65" aria-pressed="true">适中</button>
+<button type="button" data-line-spacing="1.9" aria-pressed="false">舒展</button>
+<button type="button" data-line-spacing="2.2" aria-pressed="false">宽松</button>
+</div>
+<label class="range-field">正文行间距 <output data-output="lineHeight"></output><input aria-label="正文行间距" type="range" min="48" max="128" step="2" data-setting="lineHeight"></label>
+<label class="range-field">段落间距 <output data-output="paragraphGap"></output><input aria-label="段落间距" type="range" min="16" max="96" step="2" data-setting="paragraphGap"></label>
 <label class="range-field">文字粗细 <output data-output="fontWeight"></output><input aria-label="文字粗细" type="range" min="300" max="700" step="100" data-setting="fontWeight"></label>
-<label class="range-field">行高 <output data-output="lineHeight"></output><input aria-label="行高" type="range" min="52" max="100" data-setting="lineHeight"></label>
-<label class="range-field">段落间距 <output data-output="paragraphGap"></output><input aria-label="段落间距" type="range" min="16" max="88" data-setting="paragraphGap"></label>
 <label class="range-field">标题字号 <output data-output="titleFontSize"></output><input aria-label="标题字号" type="range" min="48" max="86" data-setting="titleFontSize"></label>
+<label class="range-field">标题行间距 <output data-output="titleLineHeight"></output><input aria-label="标题行间距" type="range" min="56" max="128" step="2" data-setting="titleLineHeight"></label>
 <label class="range-field">标题字间距 <output data-output="titleLetterSpacing"></output><input aria-label="标题字间距" type="range" min="0" max="10" data-setting="titleLetterSpacing"></label>
 </div>
 <div class="settings-group"><h3>画布留白</h3>
@@ -90,27 +108,87 @@
 </div>
 <div class="settings-group"><h3>页面元素</h3><label class="switch-row"><span>首页显示标题</span><input type="checkbox" data-setting="titleHeaderEnabled"></label><label class="switch-row"><span>显示页脚分割线</span><input type="checkbox" data-setting="footerEnabled"></label></div><button class="button outline full-width" id="resetLayout">恢复默认排版</button>
 </section>
+<section id="tab-image" role="tabpanel" aria-label="图片" hidden>
+<div class="image-scope-card" id="imageScopeCard">
+<div class="image-scope-head"><div class="image-scope-preview" id="imageScopePreview"><svg class="icon"><use href="#i-image"/></svg></div><div class="image-scope-meta"><strong id="imageScopeTitle">全局图片样式</strong><p id="imageScopeSub">应用于未单独调节的图片，点击画布图片可单独精调</p></div><button class="text-button" id="imageBackGlobal" hidden>返回全局</button></div>
+<div class="image-crop-bar" id="imageCropBar" hidden><button type="button" class="button primary compact" id="imageCropBtn"><svg class="icon"><use href="#i-crop"/></svg><span id="imageCropBtnLabel">裁剪图片</span></button><button type="button" class="button outline compact" id="imageClearCropBtn" hidden>还原原图</button></div>
+<div class="image-scope-actions" id="imageScopeActions" hidden><button class="button outline compact" id="imageApplyAll">应用到全部</button><button class="button quiet compact" id="imageResetSingle">跟随全局</button></div>
+<div class="image-chip-strip" id="imageChipStrip" aria-label="选择正文图片"></div>
+<div class="image-empty-action" id="imageEmptyAction"><button class="button outline full-width compact" id="imageTabInsert"><svg class="icon"><use href="#i-image"/></svg>插入第一张图片</button></div>
+</div>
+<div class="settings-group first-group"><h3>分页与尺寸</h3>
+<div class="control-label"><span>空间不足时</span><span class="control-hint" id="imageFitHint">放不下自动换页，不强行压缩</span></div>
+<div class="segmented-control" role="group" aria-label="图片分页方式">
+<button type="button" data-image-fit="keep" aria-pressed="true">保持尺寸换页</button>
+<button type="button" data-image-fit="fit" aria-pressed="false">自动缩小适配</button>
+</div>
+<div class="control-label"><span>快捷宽度</span></div>
+<div class="pill-grid four-col" role="group" aria-label="图片快捷宽度">
+<button type="button" data-image-size="55" aria-pressed="false">55%</button>
+<button type="button" data-image-size="75" aria-pressed="false">75%</button>
+<button type="button" data-image-size="100" aria-pressed="true">100%</button>
+<button type="button" data-image-size="bleed" aria-pressed="false">通栏</button>
+</div>
+<label class="range-field">图片宽度 <output id="imageWidthOutput">100%</output><input id="imageWidthInput" aria-label="图片宽度" type="range" min="30" max="100" step="1" value="100"></label>
+</div>
+<div class="settings-group"><h3>比例与对齐</h3>
+<div class="control-label"><span>画面比例（居中裁切）</span></div>
+<div class="pill-grid five-col" role="group" aria-label="画面比例">
+<button type="button" data-image-aspect="original" aria-pressed="true">原图</button>
+<button type="button" data-image-aspect="16:9" aria-pressed="false">16:9</button>
+<button type="button" data-image-aspect="4:3" aria-pressed="false">4:3</button>
+<button type="button" data-image-aspect="1:1" aria-pressed="false">1:1</button>
+<button type="button" data-image-aspect="3:4" aria-pressed="false">3:4</button>
+</div>
+<div class="control-label"><span>水平对齐</span></div>
+<div class="pill-grid three-col" role="group" aria-label="图片水平对齐">
+<button type="button" data-image-align="left" aria-pressed="false"><svg class="icon"><use href="#i-align-left"/></svg>左对齐</button>
+<button type="button" data-image-align="center" aria-pressed="true"><svg class="icon"><use href="#i-align-center"/></svg>居中</button>
+<button type="button" data-image-align="right" aria-pressed="false"><svg class="icon"><use href="#i-align-right"/></svg>右对齐</button>
+</div>
+</div>
+<div class="settings-group"><h3>视觉样式</h3>
+<div class="frame-style-grid" role="group" aria-label="图片外观样式">
+<button type="button" class="frame-style-card" data-image-style="clean" aria-pressed="true"><span class="frame-preview preview-clean"></span><span>极简原图</span></button>
+<button type="button" class="frame-style-card" data-image-style="border" aria-pressed="false"><span class="frame-preview preview-border"></span><span>细线描边</span></button>
+<button type="button" class="frame-style-card" data-image-style="shadow" aria-pressed="false"><span class="frame-preview preview-shadow"></span><span>柔和投影</span></button>
+<button type="button" class="frame-style-card" data-image-style="card" aria-pressed="false"><span class="frame-preview preview-card"></span><span>留白画框</span></button>
+</div>
+<label class="range-field">圆角大小 <output id="imageRadiusOutput">12 px</output><input id="imageRadiusInput" aria-label="图片圆角" type="range" min="0" max="36" step="2" value="12"></label>
+<label class="range-field">下方间距 <output id="imageGapOutput">44 px</output><input id="imageGapInput" aria-label="图片下方间距" type="range" min="12" max="96" step="4" value="44"></label>
+</div>
+<div class="settings-group" id="imageCaptionGroup" hidden><h3>图片说明（图注）</h3>
+<label class="field"><span>显示在图片下方的小字说明</span><input id="imageCaptionInput" type="text" maxlength="80" placeholder="例如：图 1 · 工作台截图"></label>
+</div>
+<button class="button outline full-width" id="resetImageDefaults">恢复默认图片样式</button>
+</section>
 <section id="tab-author" role="tabpanel" aria-label="作者" hidden>
-<div class="section-title"><h3>留下你的署名</h3><p>作者信息会展示在第一张卡片上</p></div><label class="switch-row"><span>显示作者信息</span><input type="checkbox" data-setting="authorHeaderEnabled"></label>
+<div class="section-title"><h3>作者署名</h3><p>显示在第一张卡片顶部</p></div><label class="switch-row"><span>显示作者信息</span><input type="checkbox" data-setting="authorHeaderEnabled"></label>
 <div class="avatar-area"><div class="avatar-preview" id="avatarPreview">文</div><div><button class="button outline" id="avatarSelectButton">选择头像</button><button class="text-button" id="avatarRemoveButton" hidden>移除</button><p id="avatarStatus">未上传，使用默认头像</p></div></div>
 <label class="field"><span>作者名</span><input id="authorName" type="text" data-setting="authorName" maxlength="24" placeholder="你的名字"></label><label class="field"><span>日期或副标题</span><input id="authorDate" type="text" data-setting="authorDate" maxlength="32" placeholder="例如：10.12 / 创作手记"></label>
 <label class="range-field">信息大小 <output data-output="authorScale"></output><input aria-label="作者信息大小" type="range" min="80" max="130" data-setting="authorScale"></label><label class="range-field">垂直位置 <output data-output="authorOffsetY"></output><input aria-label="作者垂直位置" type="range" min="-40" max="60" data-setting="authorOffsetY"></label><input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-<div class="panel-note"><svg class="icon"><use href="#i-check"/></svg><div><strong>只保存在你的浏览器</strong><p>作品和图片不会上传。用项目备份将完整作品带到另一台电脑。</p></div></div>
-</section></div><div class="settings-footer"><span class="save-dot"></span>让内容，成为作品。</div>
+<div class="panel-note"><svg class="icon"><use href="#i-check"/></svg><div><strong>隐私与备份</strong><p>作品和图片均保留在本地浏览器，可通过顶部「备份」导出 JSON 迁移。</p></div></div>
+</section></div><div class="settings-footer"><span class="save-dot"></span>InkPages · 离线图文工作台</div>
 </aside></main>
 <dialog id="exportDialog" class="modal">
-<div class="modal-head"><div><h2>带走你的作品</h2><p id="exportSummary">高清 PNG · 3:4 图文卡片</p></div><button class="icon-button" data-close="exportDialog" aria-label="关闭导出窗口"><svg class="icon"><use href="#i-close"/></svg></button></div>
-<div class="export-choice"><svg class="icon"><use href="#i-layout"/></svg><div><strong>全部卡片</strong><p>打包为一个 ZIP，解压后即可发布</p></div><button class="button primary" id="exportAll">导出全部</button></div>
+<div class="modal-head"><div><h2>导出卡片</h2><p id="exportSummary">高清 PNG · 3:4 图文卡片</p></div><button class="icon-button" data-close="exportDialog" aria-label="关闭导出窗口"><svg class="icon"><use href="#i-close"/></svg></button></div>
+<div class="export-choice"><svg class="icon"><use href="#i-layout"/></svg><div><strong>全部卡片</strong><p>打包为 ZIP 压缩包，按页码顺序命名</p></div><button class="button primary" id="exportAll">导出全部</button></div>
 <div class="export-choice"><svg class="icon"><use href="#i-image"/></svg><div><strong>当前卡片</strong><p id="exportCurrentLabel">仅保存当前预览页</p></div><button class="button outline" id="exportCurrent">保存 PNG</button></div>
-<div id="exportProgress" role="status" class="modal-status"></div><p class="modal-footnote">图片会按页码命名 · 导出与画布预览一致</p>
+<div id="exportProgress" role="status" class="modal-status"></div><p class="modal-footnote">导出分辨率与预览一致，支持离线生成</p>
 </dialog>
 <dialog id="helpDialog" class="modal">
-<div class="modal-head"><div><h2>把想法，变成好看的图文</h2><p>从写作到导出，只需要三步</p></div><button class="icon-button" data-close="helpDialog" aria-label="关闭使用指南"><svg class="icon"><use href="#i-close"/></svg></button></div>
-<ol class="help-steps"><li><strong>写下你的内容</strong><p>在左侧粘贴文字，或导入 TXT / Markdown。工具会自动分页。</p></li><li><strong>找到舒服的阅读方式</strong><p>选择配色，调整字号和间距。用换页按钮控制卡片节奏，用图片按钮插图。</p></li><li><strong>导出你的作品</strong><p>导出全部卡片为 ZIP，或只保存当前页 PNG。成功后会显示下载提示。</p></li></ol>
+<div class="modal-head"><div><h2>使用说明</h2><p>快速上手 InkPages 图文排版</p></div><button class="icon-button" data-close="helpDialog" aria-label="关闭使用说明"><svg class="icon"><use href="#i-close"/></svg></button></div>
+<ol class="help-steps"><li><strong>编辑文稿</strong><p>在左侧输入或粘贴正文，或导入 TXT / Markdown，画布会自动分页。</p></li><li><strong>调整样式与图片</strong><p>在右侧检查器选择配色、字号与留白；插入图片后可直接拖拽缩放或在「图片」面板自由裁剪和加画框。</p></li><li><strong>导出卡片</strong><p>支持将全部卡片打包为 ZIP，或单独导出当前页高清 PNG。</p></li></ol>
 <div class="shortcut-list"><span>加粗 <kbd>Ctrl B</kbd></span><span>撤销 <kbd>Ctrl Z</kbd></span><span>重做 <kbd>Ctrl Shift Z</kbd></span><span>导出 <kbd>Ctrl S</kbd></span></div>
-<p class="modal-footnote">草稿自动存于当前浏览器。导入 JSON 项目备份可恢复样式和图片。清理浏览器数据前，请先备份。</p>
+<p class="modal-footnote">草稿自动存于当前浏览器。导入 JSON 项目备份可恢复正文、样式、图片与裁剪区域。</p>
 </dialog>
 <dialog id="replaceDialog" class="modal small-modal"><div class="modal-head"><h2 id="replaceTitle">新建图文</h2><button class="icon-button" data-close="replaceDialog" aria-label="取消替换"><svg class="icon"><use href="#i-close"/></svg></button></div><p id="replaceMessage">当前作品将被替换。建议先下载项目备份。</p><div class="confirm-actions"><button class="button outline" id="backupBeforeReplace">先备份当前作品</button><button class="button primary" id="confirmReplace">继续新建</button></div></dialog>
+<dialog id="cropDialog" class="modal crop-modal" aria-label="裁剪图片">
+<div class="modal-head crop-head"><div><h2>裁剪图片</h2><p id="cropDimensions">拖动四角或边缘自由框选保留区域，原图始终保留可随时重裁</p></div><button class="icon-button" data-close="cropDialog" aria-label="关闭裁剪窗口"><svg class="icon"><use href="#i-close"/></svg></button></div>
+<div class="crop-stage" id="cropStage"><div class="crop-stage-wrap" id="cropStageWrap"><img id="cropSourceImg" alt="待裁剪原图" draggable="false"><div class="crop-selection" id="cropSelection" data-crop-handle="move"><div class="crop-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div class="crop-handle h-nw" data-crop-handle="nw" aria-label="调整左上角"></div><div class="crop-handle h-n" data-crop-handle="n" aria-label="调整上边缘"></div><div class="crop-handle h-ne" data-crop-handle="ne" aria-label="调整右上角"></div><div class="crop-handle h-e" data-crop-handle="e" aria-label="调整右边缘"></div><div class="crop-handle h-se" data-crop-handle="se" aria-label="调整右下角"></div><div class="crop-handle h-s" data-crop-handle="s" aria-label="调整下边缘"></div><div class="crop-handle h-sw" data-crop-handle="sw" aria-label="调整左下角"></div><div class="crop-handle h-w" data-crop-handle="w" aria-label="调整左边缘"></div></div></div></div>
+<div class="crop-toolbar"><div class="crop-ratio-group" role="group" aria-label="裁剪比例"><button type="button" data-crop-ratio="free" aria-pressed="true">自由</button><button type="button" data-crop-ratio="original" aria-pressed="false">原比例</button><button type="button" data-crop-ratio="16:9" aria-pressed="false">16:9</button><button type="button" data-crop-ratio="4:3" aria-pressed="false">4:3</button><button type="button" data-crop-ratio="1:1" aria-pressed="false">1:1</button><button type="button" data-crop-ratio="3:4" aria-pressed="false">3:4</button></div></div>
+<div class="crop-footer"><button type="button" class="button quiet" id="cropResetBtn">重置全图</button><div class="crop-footer-actions"><button type="button" class="button outline" data-close="cropDialog">取消</button><button type="button" class="button primary" id="cropApplyBtn">应用裁剪</button></div></div>
+</dialog>
 <div id="toast" role="status" class="toast" hidden></div>
 <script type="module" src="./src/app.js"></script>
 </body></html>

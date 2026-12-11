@@ -1,10 +1,12 @@
+export const defaultPresetId = 'ink';
+
 export const presets = [
-  {id:'paper',name:'纸间留白',description:'温润纸感 · 适合长文',backgroundColor:'#faf8f2',textColor:'#252c29',pageNumberColor:'#497267',footerTextColor:'#737f75',footerLineColor:'#d7ded6',quoteColor:'#497267',codeBackgroundColor:'#ecefe8',codeBorderColor:'#d7ded6',codeTextColor:'#252c29'},
-  {id:'green',name:'森林来信',description:'淡绿底色 · 清晰耐读',backgroundColor:'#e9f0e8',textColor:'#203b30',pageNumberColor:'#32644f',footerTextColor:'#657c6c',footerLineColor:'#bbcdbb',quoteColor:'#32644f',codeBackgroundColor:'#d7e5d6',codeBorderColor:'#bbcdbb',codeTextColor:'#203b30'},
-  {id:'ink',name:'深夜手记',description:'深色画布 · 柔和文字',backgroundColor:'#18231f',textColor:'#eceee6',pageNumberColor:'#afd1b7',footerTextColor:'#a6b5a9',footerLineColor:'#435548',quoteColor:'#afd1b7',codeBackgroundColor:'#24352c',codeBorderColor:'#435548',codeTextColor:'#eceee6'},
-  {id:'blue',name:'蓝调观察',description:'轻盈冷色 · 观点分享',backgroundColor:'#eef3f8',textColor:'#253b51',pageNumberColor:'#456d93',footerTextColor:'#6e8297',footerLineColor:'#c6d3e0',quoteColor:'#456d93',codeBackgroundColor:'#dfe8f1',codeBorderColor:'#c6d3e0',codeTextColor:'#253b51'},
-  {id:'peach',name:'日落随笔',description:'暖杏底色 · 生活记录',backgroundColor:'#fbefe6',textColor:'#4e3b32',pageNumberColor:'#a65c3d',footerTextColor:'#947665',footerLineColor:'#e4ccba',quoteColor:'#a65c3d',codeBackgroundColor:'#f0dfd1',codeBorderColor:'#e4ccba',codeTextColor:'#4e3b32'},
-  {id:'white',name:'纯粹黑白',description:'经典黑白 · 信息笔记',backgroundColor:'#ffffff',textColor:'#222222',pageNumberColor:'#555555',footerTextColor:'#757575',footerLineColor:'#dddddd',quoteColor:'#444444',codeBackgroundColor:'#f1f1f1',codeBorderColor:'#dddddd',codeTextColor:'#222222'},
+  {id:'ink',name:'深夜黑曜',description:'中性深色 · 高对比阅读',backgroundColor:'#161618',textColor:'#f5f5f7',pageNumberColor:'#497267',footerTextColor:'#8e8e93',footerLineColor:'#2c2c2e',quoteColor:'#497267',codeBackgroundColor:'#222225',codeBorderColor:'#333336',codeTextColor:'#f5f5f7'},
+  {id:'paper',name:'纸间留白',description:'温润纸感 · 纯正墨黑',backgroundColor:'#fbfaf7',textColor:'#1d1d1f',pageNumberColor:'#497267',footerTextColor:'#86868b',footerLineColor:'#e5e5e7',quoteColor:'#497267',codeBackgroundColor:'#f2f2f4',codeBorderColor:'#e2e2e6',codeTextColor:'#1d1d1f'},
+  {id:'white',name:'纯粹极简',description:'纯白画布 · 墨黑深绿',backgroundColor:'#ffffff',textColor:'#1d1d1f',pageNumberColor:'#497267',footerTextColor:'#86868b',footerLineColor:'#e5e5ea',quoteColor:'#497267',codeBackgroundColor:'#f5f5f7',codeBorderColor:'#e5e5ea',codeTextColor:'#1d1d1f'},
+  {id:'blue',name:'晴空蓝调',description:'清透冷白 · 观点分享',backgroundColor:'#f3f7fc',textColor:'#1c2a3a',pageNumberColor:'#497267',footerTextColor:'#6e7f91',footerLineColor:'#d4e0ec',quoteColor:'#497267',codeBackgroundColor:'#e6eff8',codeBorderColor:'#d4e0ec',codeTextColor:'#1c2a3a'},
+  {id:'peach',name:'暖杏随笔',description:'柔暖米杏 · 生活记录',backgroundColor:'#faf3ec',textColor:'#2f2621',pageNumberColor:'#497267',footerTextColor:'#8f7768',footerLineColor:'#e6d3c3',quoteColor:'#497267',codeBackgroundColor:'#f2e5d8',codeBorderColor:'#e6d3c3',codeTextColor:'#2f2621'},
+  {id:'green',name:'松烟浅绿',description:'淡雅青绿 · 舒缓护眼',backgroundColor:'#eef3ef',textColor:'#1e2c24',pageNumberColor:'#497267',footerTextColor:'#6c7d72',footerLineColor:'#cdd9d0',quoteColor:'#497267',codeBackgroundColor:'#e0ebe2',codeBorderColor:'#cdd9d0',codeTextColor:'#1e2c24'},
 ];
 
 export const sampleTitle = '把想法写下来，\n让内容慢慢生长';

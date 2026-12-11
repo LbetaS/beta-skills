@@ -2,7 +2,7 @@
 (() => {
   const storageKey='graphic-layout-ui-theme';
   const root=document.documentElement;
-  let theme='dark';
+  let theme='light';
   try {
     const saved=localStorage.getItem(storageKey);
     if(saved==='light' || saved==='dark')theme=saved;
@@ -10,7 +10,7 @@
 
   function applyTheme() {
     root.dataset.theme=theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#121915':'#f6f7f4');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#1c1c1e':'#f5f5f7');
   }
   applyTheme();
 
@@ -19,10 +19,10 @@
     if(!button)return;
     function syncButton() {
       const dark=theme==='dark';
-      const action=dark?'切换到浅色模式':'切换到深色模式';
+      const action=dark?'切换到浅色外观':'切换到深色外观';
       button.setAttribute('aria-label',action);
       button.title=action;
-      button.querySelector('span').textContent=dark?'深色模式':'浅色模式';
+      button.querySelector('span').textContent=dark?'深色':'浅色';
       button.querySelector('use').setAttribute('href',dark?'#i-moon':'#i-sun');
     }
     syncButton();
