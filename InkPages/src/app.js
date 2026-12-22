@@ -12,7 +12,7 @@ import { makeZip, canvasBlob, downloadBlob } from './zip.js';
 const $ = id => document.getElementById(id);
 const editor=$('articleText'), panel=document.querySelector('.editor-panel');
 const controls=[...document.querySelectorAll('[data-setting]')];
-const SERIF_FONT_STACK='Georgia, "New York", "Iowan Old Style", "XHS Reference Serif", "Noto Serif SC", "Songti SC", "STSong", serif';
+const SERIF_FONT_STACK='"XHS Reference Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif';
 const SANS_FONT_STACK='-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 const KAITI_FONT_STACK='Baskerville, Georgia, "New York", KaiTi, STKaiti, "Kaiti SC", serif';
 const defaultPreset=presets.find(p=>p.id===defaultPresetId)||presets[0];
@@ -41,7 +41,7 @@ function migrateFontFamily(value) {
   if (typeof value!=='string') return value;
   if (value.includes('Microsoft YaHei') && !value.includes('SF Pro')) return SANS_FONT_STACK;
   if (value.includes('KaiTi') && !value.includes('Baskerville')) return KAITI_FONT_STACK;
-  if (value.includes('XHS Reference Serif') && !value.includes('Georgia')) return SERIF_FONT_STACK;
+  if (value.includes('XHS Reference Serif')) return SERIF_FONT_STACK;
   return value;
 }
 function cleanSettings(raw={}) {
@@ -72,6 +72,10 @@ function cleanSettings(raw={}) {
   if (raw.imageRadius!==undefined && Number.isFinite(Number(raw.imageRadius))) next.imageRadius=Math.min(36,Math.max(0,Math.round(Number(raw.imageRadius))));
   if (raw.imageGap!==undefined && Number.isFinite(Number(raw.imageGap))) next.imageGap=Math.min(96,Math.max(12,Math.round(Number(raw.imageGap))));
   next.presetId=presets.some(p=>p.id===raw.presetId)?raw.presetId:null;
+  if(next.presetId==='ink' && next.backgroundColor.toLowerCase()==='#161618' && next.textColor.toLowerCase()==='#f5f5f7'){
+    const {id,name,description,...inkColors}=defaultPreset;
+    Object.assign(next,inkColors);
+  }
   next.outputScale=Number(raw.outputScale)>1?4/3:1;
   return next;
 }
@@ -935,4 +939,4 @@ try{
   saveLabel('恢复失败，已暂停保存',true);toast('草稿无法恢复，原记录未被覆盖。请先下载原始备份，再新建或导入项目。',true);
 }
 finally{for(const id of ['newButton','importButton','backupButton','exportButton'])$(id).disabled=false;}
-document.fonts.load('400 43px "XHS Reference Serif"').then(()=>document.fonts.load('800 64px "XHS Reference Serif"')).then(render).catch(()=>toast('内置字体暂时未加载，将使用系统字体',true));
+document.fonts.load('400 43px "XHS Reference Serif"').then(()=>Promise.all([document.fonts.load('700 43px "XHS Reference Serif"'),document.fonts.load('800 64px "XHS Reference Serif"')])).then(render).catch(()=>toast('内置字体暂时未加载，将使用系统字体',true));

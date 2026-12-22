@@ -62,7 +62,7 @@ export function createDefaultSettings(overrides = {}) {
     quotePaddingLeft: 28,
     quoteFontWeight: 700,
     latinFontFamily: '',
-    fontFamily: 'Georgia, "New York", "Iowan Old Style", "Times New Roman", "XHS Reference Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif',
+    fontFamily: '"XHS Reference Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif',
     textColor: '#f1ece4',
     backgroundColor: '#0f0d0a',
     pageNumberColor: '#1f5966',
