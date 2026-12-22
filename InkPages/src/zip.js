@@ -63,10 +63,9 @@ export function downloadBlob(blob, filename) {
 }
 export function formatExportDate(date = new Date()) {
   const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
-  const y = String(d.getFullYear());
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${m}-${day}`;
 }
 export function formatExportImageName(pageIndex, date = new Date()) {
   const order = Math.max(1, Math.floor(Number(pageIndex) || 0) + 1);

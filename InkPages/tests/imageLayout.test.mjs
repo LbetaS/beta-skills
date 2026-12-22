@@ -417,14 +417,14 @@ test('resolveCanvasSwipePage flips next on rightward swipe and prev on leftward 
   assert.equal(resolveCanvasSwipePage(1, 3, 50, 60), null);
 });
 
-test('export image and folder names use YYYY-MM-DD and 1, 2, 3 page order', () => {
+test('export image and folder names use MM-DD and 1, 2, 3 page order', () => {
   const sampleDate = new Date(2026, 11, 22, 16, 8, 0);
-  assert.equal(formatExportDate(sampleDate), '2026-12-22');
-  assert.equal(formatExportFolderName(sampleDate), '2026-12-22');
-  assert.equal(formatExportImageName(0, sampleDate), '2026-12-22-1.png');
-  assert.equal(formatExportImageName(1, sampleDate), '2026-12-22-2.png');
-  assert.equal(formatExportImageName(2, sampleDate), '2026-12-22-3.png');
-  assert.equal(formatExportImageName(9, sampleDate), '2026-12-22-10.png');
+  assert.equal(formatExportDate(sampleDate), '12-22');
+  assert.equal(formatExportFolderName(sampleDate), '12-22');
+  assert.equal(formatExportImageName(0, sampleDate), '12-22-1.png');
+  assert.equal(formatExportImageName(1, sampleDate), '12-22-2.png');
+  assert.equal(formatExportImageName(2, sampleDate), '12-22-3.png');
+  assert.equal(formatExportImageName(9, sampleDate), '12-22-10.png');
 });
 
 test('saveFilesToDirectory writes dated PNGs into a folder and picks a unique suffix when existing folder is non-empty', async () => {
@@ -463,21 +463,21 @@ test('saveFilesToDirectory writes dated PNGs into a folder and picks a unique su
   };
 
   const batch = [
-    { name: '2026-12-22-1.png', blob: new Blob(['p1']) },
-    { name: '2026-12-22-2.png', blob: new Blob(['p2']) },
-    { name: '2026-12-22-3.png', blob: new Blob(['p3']) },
+    { name: '12-22-1.png', blob: new Blob(['p1']) },
+    { name: '12-22-2.png', blob: new Blob(['p2']) },
+    { name: '12-22-3.png', blob: new Blob(['p3']) },
   ];
   const progress = [];
-  const firstFolder = await saveFilesToDirectory(rootDir, '2026-12-22', batch, (done, total, folder) => {
+  const firstFolder = await saveFilesToDirectory(rootDir, '12-22', batch, (done, total, folder) => {
     progress.push([done, total, folder]);
   });
-  assert.equal(firstFolder, '2026-12-22');
-  assert.deepEqual([...dirs.get('2026-12-22').files.keys()], ['2026-12-22-1.png', '2026-12-22-2.png', '2026-12-22-3.png']);
-  assert.deepEqual(progress, [[1, 3, '2026-12-22'], [2, 3, '2026-12-22'], [3, 3, '2026-12-22']]);
+  assert.equal(firstFolder, '12-22');
+  assert.deepEqual([...dirs.get('12-22').files.keys()], ['12-22-1.png', '12-22-2.png', '12-22-3.png']);
+  assert.deepEqual(progress, [[1, 3, '12-22'], [2, 3, '12-22'], [3, 3, '12-22']]);
 
-  const secondFolder = await saveFilesToDirectory(rootDir, '2026-12-22', batch);
-  assert.equal(secondFolder, '2026-12-22-2');
-  assert.deepEqual([...dirs.get('2026-12-22-2').files.keys()], ['2026-12-22-1.png', '2026-12-22-2.png', '2026-12-22-3.png']);
+  const secondFolder = await saveFilesToDirectory(rootDir, '12-22', batch);
+  assert.equal(secondFolder, '12-22-2');
+  assert.deepEqual([...dirs.get('12-22-2').files.keys()], ['12-22-1.png', '12-22-2.png', '12-22-3.png']);
 });
 
 
