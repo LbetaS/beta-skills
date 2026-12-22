@@ -33,6 +33,7 @@
 <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5 18h14"/></symbol>
 <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M6 18h14"/></symbol>
 <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></symbol>
 </defs></svg>
 <header class="topbar">
 <a class="brand" href="./" aria-label="InkPages 首页"><span class="brand-mark"><svg class="icon"><use href="#i-layout"/></svg></span><span>InkPages<span class="brand-divider">/</span><span class="brand-sub">图文排版</span></span></a>
@@ -171,14 +172,14 @@
 </section></div><div class="settings-footer"><span class="save-dot"></span>InkPages · 离线图文工作台</div>
 </aside></main>
 <dialog id="exportDialog" class="modal">
-<div class="modal-head"><div><h2>导出卡片</h2><p id="exportSummary">高清 PNG · 3:4 图文卡片</p></div><button class="icon-button" data-close="exportDialog" aria-label="关闭导出窗口"><svg class="icon"><use href="#i-close"/></svg></button></div>
-<div class="export-choice"><svg class="icon"><use href="#i-layout"/></svg><div><strong>全部卡片</strong><p>打包为 ZIP 压缩包，按页码顺序命名</p></div><button class="button primary" id="exportAll">导出全部</button></div>
-<div class="export-choice"><svg class="icon"><use href="#i-image"/></svg><div><strong>当前卡片</strong><p id="exportCurrentLabel">仅保存当前预览页</p></div><button class="button outline" id="exportCurrent">保存 PNG</button></div>
-<div id="exportProgress" role="status" class="modal-status"></div><p class="modal-footnote">导出分辨率与预览一致，支持离线生成</p>
+<div class="modal-head"><div><h2>导出图片</h2><p id="exportSummary">高清 PNG · 3:4 图文卡片</p></div><button class="icon-button" data-close="exportDialog" aria-label="关闭导出窗口"><svg class="icon"><use href="#i-close"/></svg></button></div>
+<div class="export-choice"><svg class="icon"><use href="#i-folder"/></svg><div><strong>保存全部图片（文件夹）</strong><p id="exportAllLabel">创建日期文件夹，按 1、2、3 顺序保存全部 PNG</p></div><button class="button primary" id="exportAll">保存文件夹</button></div>
+<div class="export-choice"><svg class="icon"><use href="#i-image"/></svg><div><strong>保存当前图片</strong><p id="exportCurrentLabel">仅保存当前预览页 PNG</p></div><button class="button outline" id="exportCurrent">保存当前</button></div>
+<div id="exportProgress" role="status" class="modal-status"></div><p class="modal-footnote">图片统一以「日期-序号.png」命名（如 2026-12-22-1.png）；不支持直接写入文件夹的浏览器将自动按顺序逐张下载</p>
 </dialog>
 <dialog id="helpDialog" class="modal">
 <div class="modal-head"><div><h2>使用说明</h2><p>快速上手 InkPages 图文排版</p></div><button class="icon-button" data-close="helpDialog" aria-label="关闭使用说明"><svg class="icon"><use href="#i-close"/></svg></button></div>
-<ol class="help-steps"><li><strong>编辑文稿</strong><p>在左侧输入或粘贴正文，或导入 TXT / Markdown，画布会自动分页。</p></li><li><strong>调整样式与图片</strong><p>在右侧检查器选择配色、字号与留白；插入图片后可直接拖拽缩放或在「图片」面板自由裁剪和加画框。</p></li><li><strong>导出卡片</strong><p>支持将全部卡片打包为 ZIP，或单独导出当前页高清 PNG。</p></li></ol>
+<ol class="help-steps"><li><strong>编辑文稿</strong><p>在左侧输入或粘贴正文，或导入 TXT / Markdown，画布会自动分页。</p></li><li><strong>调整样式与图片</strong><p>在右侧检查器选择配色、字号与留白；插入图片后可直接拖拽缩放或在「图片」面板自由裁剪和加画框。</p></li><li><strong>导出图片</strong><p>支持保存当前页高清 PNG，或将全部图片按日期与顺序（1、2、3）保存到文件夹。</p></li></ol>
 <div class="shortcut-list"><span>加粗 <kbd>Ctrl B</kbd></span><span>撤销 <kbd>Ctrl Z</kbd></span><span>重做 <kbd>Ctrl Shift Z</kbd></span><span>导出 <kbd>Ctrl S</kbd></span></div>
 <p class="modal-footnote">草稿自动存于当前浏览器。导入 JSON 项目备份可恢复正文、样式、图片与裁剪区域。</p>
 </dialog>

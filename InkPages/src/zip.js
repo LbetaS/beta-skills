@@ -61,3 +61,70 @@ export function downloadBlob(blob, filename) {
   link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+export function formatExportDate(date = new Date()) {
+  const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const y = String(d.getFullYear());
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+export function formatExportImageName(pageIndex, date = new Date()) {
+  const order = Math.max(1, Math.floor(Number(pageIndex) || 0) + 1);
+  return `${formatExportDate(date)}-${order}.png`;
+}
+export function formatExportFolderName(date = new Date()) {
+  return formatExportDate(date);
+}
+async function directoryHasEntries(dirHandle) {
+  if (!dirHandle || typeof dirHandle.values !== 'function') return false;
+  for await (const _ of dirHandle.values()) {
+    return true;
+  }
+  return false;
+}
+export async function resolveUniqueFolderHandle(parentDir, baseName) {
+  let candidate = baseName;
+  for (let suffix = 1; suffix <= 99; suffix += 1) {
+    candidate = suffix === 1 ? baseName : `${baseName}-${suffix}`;
+    let existing = null;
+    try {
+      existing = await parentDir.getDirectoryHandle(candidate, { create: false });
+    } catch {
+      existing = null;
+    }
+    if (!existing) {
+      return { name: candidate, handle: await parentDir.getDirectoryHandle(candidate, { create: true }) };
+    }
+    if (!(await directoryHasEntries(existing))) {
+      return { name: candidate, handle: existing };
+    }
+  }
+  const fallback = `${baseName}-${Date.now()}`;
+  return { name: fallback, handle: await parentDir.getDirectoryHandle(fallback, { create: true }) };
+}
+export async function saveFilesToDirectory(parentDir, folderBaseName, files, onProgress = () => {}) {
+  const { name: folderName, handle: targetDir } = await resolveUniqueFolderHandle(parentDir, folderBaseName);
+  for (const [index, file] of files.entries()) {
+    const fileHandle = await targetDir.getFileHandle(file.name, { create: true });
+    const writable = await fileHandle.createWritable();
+    try {
+      await writable.write(file.blob);
+      await writable.close();
+    } catch (error) {
+      try { await writable.abort(); } catch {}
+      throw error;
+    }
+    onProgress(index + 1, files.length, folderName);
+  }
+  return folderName;
+}
+export async function downloadFilesSequentially(files, delayMs = 220, onProgress = () => {}) {
+  for (const [index, file] of files.entries()) {
+    downloadBlob(file.blob, file.name);
+    onProgress(index + 1, files.length);
+    if (index < files.length - 1 && delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+

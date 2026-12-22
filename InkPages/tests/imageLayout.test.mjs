@@ -16,6 +16,12 @@ import { computeCoverCrop, drawPage } from '../src/render.js';
 import { validateProject } from '../src/documentStore.js';
 import { presets, defaultPresetId } from '../src/presets.js';
 import { resolveCanvasClickPage, resolveCanvasSwipePage } from '../src/editorViewport.js';
+import {
+  formatExportDate,
+  formatExportFolderName,
+  formatExportImageName,
+  saveFilesToDirectory,
+} from '../src/zip.js';
 
 const measure = (text, style = {}) => {
   const size = style.fontSize ?? 42;
@@ -410,6 +416,70 @@ test('resolveCanvasSwipePage flips next on rightward swipe and prev on leftward 
   assert.equal(resolveCanvasSwipePage(1, 3, 25, 0), null);
   assert.equal(resolveCanvasSwipePage(1, 3, 50, 60), null);
 });
+
+test('export image and folder names use YYYY-MM-DD and 1, 2, 3 page order', () => {
+  const sampleDate = new Date(2026, 11, 22, 16, 8, 0);
+  assert.equal(formatExportDate(sampleDate), '2026-12-22');
+  assert.equal(formatExportFolderName(sampleDate), '2026-12-22');
+  assert.equal(formatExportImageName(0, sampleDate), '2026-12-22-1.png');
+  assert.equal(formatExportImageName(1, sampleDate), '2026-12-22-2.png');
+  assert.equal(formatExportImageName(2, sampleDate), '2026-12-22-3.png');
+  assert.equal(formatExportImageName(9, sampleDate), '2026-12-22-10.png');
+});
+
+test('saveFilesToDirectory writes dated PNGs into a folder and picks a unique suffix when existing folder is non-empty', async () => {
+  const dirs = new Map();
+  const makeDirHandle = (name) => {
+    const files = new Map();
+    const handle = {
+      name,
+      files,
+      async *values() {
+        for (const key of files.keys()) yield key;
+      },
+      async getFileHandle(fileName) {
+        return {
+          async createWritable() {
+            let written = null;
+            return {
+              async write(blob) { written = blob; },
+              async close() { files.set(fileName, written); },
+              async abort() {},
+            };
+          },
+        };
+      },
+    };
+    return handle;
+  };
+  const rootDir = {
+    async getDirectoryHandle(name, opts = {}) {
+      if (dirs.has(name)) return dirs.get(name);
+      if (!opts.create) throw Object.assign(new Error('NotFound'), { name: 'NotFoundError' });
+      const created = makeDirHandle(name);
+      dirs.set(name, created);
+      return created;
+    },
+  };
+
+  const batch = [
+    { name: '2026-12-22-1.png', blob: new Blob(['p1']) },
+    { name: '2026-12-22-2.png', blob: new Blob(['p2']) },
+    { name: '2026-12-22-3.png', blob: new Blob(['p3']) },
+  ];
+  const progress = [];
+  const firstFolder = await saveFilesToDirectory(rootDir, '2026-12-22', batch, (done, total, folder) => {
+    progress.push([done, total, folder]);
+  });
+  assert.equal(firstFolder, '2026-12-22');
+  assert.deepEqual([...dirs.get('2026-12-22').files.keys()], ['2026-12-22-1.png', '2026-12-22-2.png', '2026-12-22-3.png']);
+  assert.deepEqual(progress, [[1, 3, '2026-12-22'], [2, 3, '2026-12-22'], [3, 3, '2026-12-22']]);
+
+  const secondFolder = await saveFilesToDirectory(rootDir, '2026-12-22', batch);
+  assert.equal(secondFolder, '2026-12-22-2');
+  assert.deepEqual([...dirs.get('2026-12-22-2').files.keys()], ['2026-12-22-1.png', '2026-12-22-2.png', '2026-12-22-3.png']);
+});
+
 
 
 

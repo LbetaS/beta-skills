@@ -7,7 +7,7 @@ import { createEditorHistory } from './editorHistory.js';
 import { captureEditorViewport, restoreEditorViewport, resolveCanvasClickPage, resolveCanvasSwipePage } from './editorViewport.js';
 import { wrapBoldSelection, applyBulletList, toggleQuoteSelection, toggleHeadingSelection, insertImageReference, extractReferencedImageIds, removeImageReference } from './editorActions.js';
 import { readSettingControlValue } from './settingsControls.js';
-import { makeZip, canvasBlob, downloadBlob } from './zip.js';
+import { canvasBlob, downloadBlob, formatExportImageName, formatExportFolderName, saveFilesToDirectory, downloadFilesSequentially } from './zip.js';
 
 const $ = id => document.getElementById(id);
 const editor=$('articleText'), panel=document.querySelector('.editor-panel');
@@ -580,30 +580,66 @@ function requestReplace(project,title) {
   $('confirmReplace').textContent='确认'+title;$('replaceDialog').showModal();
 }
 function openExport() {
-  render();$('exportSummary').textContent=state.pages.length+' 张卡片 · '+$('canvasDimensions').textContent+' · 高清 PNG';
-  $('exportCurrentLabel').textContent='保存第 '+(state.page+1)+' 张卡片';$('exportProgress').textContent='';$('exportDialog').showModal();
+  render();
+  const now=new Date(),folder=formatExportFolderName(now),currentName=formatExportImageName(state.page,now);
+  $('exportSummary').textContent=state.pages.length+' 张图片 · '+$('canvasDimensions').textContent+' · 高清 PNG';
+  $('exportAllLabel').textContent='创建文件夹 '+folder+'/，按 '+folder+'-1.png、2.png… 顺序保存';
+  $('exportCurrentLabel').textContent='保存第 '+(state.page+1)+' 张（'+currentName+'）';
+  $('exportProgress').textContent='';
+  $('exportDialog').showModal();
 }
 async function exportImages(all) {
   if(state.exporting)return;
   state.exporting=true;$('exportAll').disabled=true;$('exportCurrent').disabled=true;
   try{
-    await document.fonts.load('400 43px "XHS Reference Serif"');
-    await document.fonts.load('800 64px "XHS Reference Serif"');
-    await document.fonts.ready;
+    let parentDir=null;
+    if(all && typeof window.showDirectoryPicker==='function'){
+      try{
+        parentDir=await window.showDirectoryPicker({id:'inkpages-export',mode:'readwrite',startIn:'downloads'});
+      }catch(pickerError){
+        if(pickerError?.name==='AbortError'){
+          $('exportProgress').textContent='已取消导出';
+          return;
+        }
+        parentDir=null;
+      }
+    }
+    try{
+      await Promise.allSettled([
+        document.fonts.load('400 43px "XHS Reference Serif"'),
+        document.fonts.load('700 43px "XHS Reference Serif"'),
+        document.fonts.load('800 64px "XHS Reference Serif"'),
+      ]);
+      await document.fonts.ready;
+    }catch{}
     render();
-    const settings=effectiveSettings(state.settings.outputScale),pages=[...state.pages],avatar=state.avatar?.image,prefix=filename();
-    if(all && pages.length>200)throw new Error('超过 200 张卡片，请分成多个作品后导出');
-    const selected=all?pages:[pages[state.page]],files=[];
+    const settings=effectiveSettings(state.settings.outputScale),pages=[...state.pages],avatar=state.avatar?.image;
+    if(all && pages.length>200)throw new Error('超过 200 张图片，请分成多个作品后导出');
+    const selected=all?pages:[pages[state.page]],files=[],exportDate=new Date();
     for(const [i,page] of selected.entries()){
       $('exportProgress').textContent='正在生成 '+(i+1)+' / '+selected.length+' 张图片…';
       await new Promise(resolve=>requestAnimationFrame(resolve));
       const canvas=drawPage(page,settings,avatar,pages.length);
       const blob=await canvasBlob(canvas);canvas.width=0;
-      files.push({name:prefix+'-'+String(page.index+1).padStart(2,'0')+'.png',blob});
+      files.push({name:formatExportImageName(page.index,exportDate),blob});
     }
-    if(all){$('exportProgress').textContent='正在打包 ZIP…';downloadBlob(await makeZip(files),prefix+'-全部卡片.zip');}
-    else downloadBlob(files[0].blob,files[0].name);
-    $('exportProgress').textContent='已发起下载：'+selected.length+' 张卡片。请在浏览器下载列表查看。';toast(all?'全部卡片已打包，开始下载 ZIP':'当前卡片 PNG 已开始下载');
+    if(!all){
+      downloadBlob(files[0].blob,files[0].name);
+      $('exportProgress').textContent='已发起下载：'+files[0].name;
+      toast('当前图片已开始下载：'+files[0].name);
+    } else if(parentDir){
+      const folderName=await saveFilesToDirectory(parentDir,formatExportFolderName(exportDate),files,(done,total,name)=>{
+        $('exportProgress').textContent='正在写入文件夹 '+name+'/（'+done+' / '+total+'）…';
+      });
+      $('exportProgress').textContent='已保存 '+files.length+' 张图片到文件夹「'+folderName+'」（'+files[0].name+' …）';
+      toast('全部图片已保存到文件夹「'+folderName+'」');
+    } else {
+      await downloadFilesSequentially(files,220,(done,total)=>{
+        $('exportProgress').textContent='正在按顺序下载 '+done+' / '+total+' 张图片…';
+      });
+      $('exportProgress').textContent='当前浏览器不支持直接写入文件夹，已按顺序发起下载 '+files.length+' 张 PNG（'+files[0].name+' …）';
+      toast('已按顺序下载全部 '+files.length+' 张图片');
+    }
   }catch(error){$('exportProgress').textContent=error.message||'导出失败，请重试';toast(error.message||'导出失败，请重试',true);}
   finally{state.exporting=false;$('exportAll').disabled=false;$('exportCurrent').disabled=false;}
 }
