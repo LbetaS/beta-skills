@@ -22,7 +22,7 @@ const defaults=createDefaultSettings({
   titleHeaderEnabled:true,authorHeaderEnabled:false,
   authorName:'你的名字',authorDate:new Date().toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'}),
   titleLetterSpacing:0,titleFontSize:64,titleLineHeight:82,
-  fontSize:43,lineHeight:72,paragraphGap:44,outputScale:1,presetId:defaultPreset.id,
+  fontSize:43,lineHeight:72,paragraphGap:44,outputScale:2,presetId:defaultPreset.id,
   imageFitMode:'keep',imageWidth:100,imageBleed:false,imageAlign:'center',
   imageAspect:'original',imageStyle:'clean',imageRadius:12,imageGap:44,
 });
@@ -79,7 +79,8 @@ function cleanSettings(raw={}) {
     const {id,name,description,...inkColors}=defaultPreset;
     Object.assign(next,inkColors);
   }
-  next.outputScale=Number(raw.outputScale)>1?4/3:1;
+  const rawScale=Number(raw.outputScale);
+  next.outputScale=raw.outputScale===undefined || !Number.isFinite(rawScale)?defaults.outputScale:rawScale>=1.8?2:rawScale>1.1?4/3:1;
   return next;
 }
 function syncControls() {
@@ -102,7 +103,7 @@ function syncControls() {
     const target=Number(button.dataset.lineSpacing);
     button.setAttribute('aria-pressed',String(Math.abs(currentRatio-target)<0.12));
   }
-  $('sizePreset').value=state.settings.outputScale>1?'1440':'1080';
+  $('sizePreset').value=state.settings.outputScale>=1.8?'2160':state.settings.outputScale>1.1?'1440':'1080';
   $('backgroundHex').textContent=state.settings.backgroundColor.toUpperCase();
   $('textHex').textContent=state.settings.textColor.toUpperCase();
   for(const button of document.querySelectorAll('.preset')) button.setAttribute('aria-pressed',String(button.dataset.preset===state.settings.presetId));

@@ -59,7 +59,7 @@
 <section class="workspace" aria-label="卡片预览">
 <div class="workspace-toolbar"><div class="workspace-title"><span>预览</span><span class="ratio-badge">3:4</span></div><div class="zoom-control"><button class="icon-button" id="zoomOut" aria-label="缩小预览">−</button><button id="zoomFit" class="zoom-fit" title="适应画布">自适应</button><button class="icon-button" id="zoomIn" aria-label="放大预览">+</button></div></div>
 <div class="canvas-stage" id="canvasStage"><div class="preview" id="preview" aria-live="off"></div></div>
-<div class="page-controls"><button class="icon-button" id="prevPage" aria-label="上一页"><svg class="icon"><use href="#i-left"/></svg></button><span id="pageIndicator">第 1 页 / 共 1 页</span><button class="icon-button" id="nextPage" aria-label="下一页"><svg class="icon"><use href="#i-right"/></svg></button><span class="canvas-dimensions" id="canvasDimensions">1080 × 1440 px</span></div>
+<div class="page-controls"><button class="icon-button" id="prevPage" aria-label="上一页"><svg class="icon"><use href="#i-left"/></svg></button><span id="pageIndicator">第 1 页 / 共 1 页</span><button class="icon-button" id="nextPage" aria-label="下一页"><svg class="icon"><use href="#i-right"/></svg></button><span class="canvas-dimensions" id="canvasDimensions">2160 × 2880 px</span></div>
 <div class="filmstrip-wrap"><div class="filmstrip" id="filmstrip" aria-label="卡片页面导航"></div></div>
 <div class="workspace-bottom"><span><svg class="icon"><use href="#i-check"/></svg>所见即所得导出</span><span id="previewStatus">自动分页 · 高清 PNG</span></div>
 </section>
@@ -85,7 +85,7 @@
 </div>
 </section>
 <section id="tab-layout" role="tabpanel" aria-label="排版" hidden>
-<div class="section-title"><h3>画布尺寸</h3><p>保持 3:4 比例，适合图文发布</p></div><label class="field"><span>导出尺寸</span><select id="sizePreset"><option value="1080">1080 × 1440 · 标准高清</option><option value="1440">1440 × 1920 · 超清</option></select></label>
+<div class="section-title"><h3>画布尺寸</h3><p>保持 3:4 比例，适合图文发布</p></div><label class="field"><span>导出尺寸</span><select id="sizePreset"><option value="2160" selected>2160 × 2880 · 2K 超清</option><option value="1440">1440 × 1920 · 高清</option><option value="1080">1080 × 1440 · 标准</option></select></label>
 <div class="settings-group"><h3>文字与行间距</h3>
 <label class="range-field">正文字号 <output data-output="fontSize"></output><input aria-label="正文字号" type="range" min="32" max="56" data-setting="fontSize"></label>
 <div class="control-label"><span>行间距预设</span><span class="control-hint">点击快选或拖动下方滑块</span></div>

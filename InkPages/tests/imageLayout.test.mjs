@@ -480,6 +480,29 @@ test('saveFilesToDirectory writes dated PNGs into a folder and picks a unique su
   assert.deepEqual([...dirs.get('12-22-2').files.keys()], ['12-22-1.png', '12-22-2.png', '12-22-3.png']);
 });
 
+test('drawPage renders 2K resolution (2160 × 2880 px) when outputScale is 2', (t) => {
+  const mockContext = {
+    save() {}, restore() {}, scale() {}, fillRect() {}, strokeRect() {},
+    beginPath() {}, closePath() {}, rect() {}, moveTo() {}, lineTo() {},
+    arcTo() {}, clip() {}, fill() {}, stroke() {}, drawImage() {}, fillText() {},
+    measureText(text) { return { width: text.length * 20 }; },
+  };
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    createElement() {
+      return { width: 0, height: 0, getContext: () => mockContext };
+    },
+  };
+  t.after(() => { globalThis.document = previousDocument; });
+
+  const settings = createDefaultSettings({ outputScale: 2, firstPageHeader: false, footerEnabled: false });
+  const pages = layoutArticle('测试 2K 导出分辨率', settings, measure);
+  const canvas = drawPage(pages[0], settings, null, 1);
+  assert.equal(canvas.width, 2160);
+  assert.equal(canvas.height, 2880);
+});
+
+
 
 
 
