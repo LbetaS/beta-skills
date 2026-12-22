@@ -1,7 +1,7 @@
 export const defaultPresetId = 'ink';
 
 export const presets = [
-  {id:'ink',name:'深夜黑曜',description:'纯黑底色 · 暖白宋体',backgroundColor:'#111111',textColor:'#f2f3ee',pageNumberColor:'#c4cec5',footerTextColor:'#adb0ac',footerLineColor:'#292929',quoteColor:'#c4cec5',codeBackgroundColor:'#1a1a1a',codeBorderColor:'#292929',codeTextColor:'#f2f3ee'},
+  {id:'ink',name:'深夜黑曜',description:'纯黑底色 · 暖白深绿',backgroundColor:'#111111',textColor:'#f2f3ee',pageNumberColor:'#497267',footerTextColor:'#adb0ac',footerLineColor:'#292929',quoteColor:'#497267',codeBackgroundColor:'#1a1a1a',codeBorderColor:'#292929',codeTextColor:'#f2f3ee'},
   {id:'paper',name:'纸间留白',description:'温润纸感 · 纯正墨黑',backgroundColor:'#fbfaf7',textColor:'#1d1d1f',pageNumberColor:'#497267',footerTextColor:'#86868b',footerLineColor:'#e5e5e7',quoteColor:'#497267',codeBackgroundColor:'#f2f2f4',codeBorderColor:'#e2e2e6',codeTextColor:'#1d1d1f'},
   {id:'white',name:'纯粹极简',description:'纯白画布 · 墨黑深绿',backgroundColor:'#ffffff',textColor:'#1d1d1f',pageNumberColor:'#497267',footerTextColor:'#86868b',footerLineColor:'#e5e5ea',quoteColor:'#497267',codeBackgroundColor:'#f5f5f7',codeBorderColor:'#e5e5ea',codeTextColor:'#1d1d1f'},
   {id:'blue',name:'晴空蓝调',description:'清透冷白 · 观点分享',backgroundColor:'#f3f7fc',textColor:'#1c2a3a',pageNumberColor:'#497267',footerTextColor:'#6e7f91',footerLineColor:'#d4e0ec',quoteColor:'#497267',codeBackgroundColor:'#e6eff8',codeBorderColor:'#d4e0ec',codeTextColor:'#1c2a3a'},

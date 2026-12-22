@@ -371,20 +371,18 @@ test('wrapRichParagraph keeps English words intact inside mixed Chinese and Engl
   assert.ok(joined.includes('Typography'));
 });
 
-test('default preset is ink (深夜黑曜) matching #111111/#f2f3ee/#c4cec5 and light presets use #497267', () => {
+test('default preset is ink (深夜黑曜) matching #111111/#f2f3ee and all presets unify #497267 decoration/quote', () => {
   assert.equal(defaultPresetId, 'ink');
   const ink = presets[0];
   assert.equal(ink.id, 'ink');
   assert.equal(ink.backgroundColor, '#111111');
   assert.equal(ink.textColor, '#f2f3ee');
-  assert.equal(ink.pageNumberColor, '#c4cec5');
-  assert.equal(ink.quoteColor, '#c4cec5');
   assert.equal(ink.footerTextColor, '#adb0ac');
   assert.equal(ink.footerLineColor, '#292929');
   const paper = presets.find((p) => p.id === 'paper');
   assert.ok(paper);
   assert.equal(paper.textColor, '#1d1d1f');
-  for (const preset of presets.filter((p) => p.id !== 'ink')) {
+  for (const preset of presets) {
     assert.equal(preset.pageNumberColor, '#497267', `${preset.id} pageNumberColor`);
     assert.equal(preset.quoteColor, '#497267', `${preset.id} quoteColor`);
   }

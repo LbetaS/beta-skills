@@ -72,7 +72,10 @@ function cleanSettings(raw={}) {
   if (raw.imageRadius!==undefined && Number.isFinite(Number(raw.imageRadius))) next.imageRadius=Math.min(36,Math.max(0,Math.round(Number(raw.imageRadius))));
   if (raw.imageGap!==undefined && Number.isFinite(Number(raw.imageGap))) next.imageGap=Math.min(96,Math.max(12,Math.round(Number(raw.imageGap))));
   next.presetId=presets.some(p=>p.id===raw.presetId)?raw.presetId:null;
-  if(next.presetId==='ink' && next.backgroundColor.toLowerCase()==='#161618' && next.textColor.toLowerCase()==='#f5f5f7'){
+  if(next.presetId==='ink' && (
+    (next.backgroundColor.toLowerCase()==='#161618' && next.textColor.toLowerCase()==='#f5f5f7') ||
+    (next.backgroundColor.toLowerCase()==='#111111' && next.pageNumberColor.toLowerCase()==='#c4cec5' && next.quoteColor.toLowerCase()==='#c4cec5')
+  )){
     const {id,name,description,...inkColors}=defaultPreset;
     Object.assign(next,inkColors);
   }
